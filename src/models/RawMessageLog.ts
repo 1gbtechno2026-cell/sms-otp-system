@@ -14,7 +14,7 @@ export interface IRawMessageLog {
   outcome: RawLogOutcome;
   http_status: number | null;
   error: string | null;
-  parsed: { sender: string; recipient: string; matched: boolean; operator: string; has_otp: boolean } | null;
+  parsed: { sender: string; recipient: string; matched: boolean; operator: string; has_otp: boolean; parser?: string } | null;
   otp_message_id: Types.ObjectId | null;
   duration_ms: number | null;
 }

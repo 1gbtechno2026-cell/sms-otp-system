@@ -3,7 +3,7 @@ import { config } from "../config.js";
 import { normalizePhone } from "../lib/phone.js";
 import { OtpMessage } from "../models/OtpMessage.js";
 import { Phone } from "../models/Phone.js";
-import { extractAmount, extractCardLast4, extractOtp } from "./otpParse.js";
+import { parseSms } from "./otpParse.js";
 
 // Dash after Incoming/Outgoing can be - – or —; SIM tag "(SIM1)" follows the sender.
 const FORWARDER_PATTERN = /(?:Incoming|Outgoing)(?:\s+MMS)?\s*[-–—]\s*(.*?)\s*\(.*?Message:\s*:?\s*(.*)$/is;
@@ -53,7 +53,8 @@ export async function recordIncomingSms(rawBody: unknown) {
   const matched = Boolean(row);
   const operator = row?.operator ?? "";
 
-  const otp = extractOtp(p.message);
+  const parsed = parseSms(p.message, p.sender);
+  const otp = parsed.otp;
   const receivedAt = new Date();
   const complete_message = JSON.stringify(rawBody);
 
@@ -63,8 +64,9 @@ export async function recordIncomingSms(rawBody: unknown) {
     operator,
     message: p.message,
     otp,
-    card_last4: extractCardLast4(p.message),
-    amount: extractAmount(p.message),
+    card_last4: parsed.card_last4,
+    amount: parsed.amount,
+    parser: parsed.parser,
     matched,
     complete_message,
     received_at: receivedAt,
@@ -88,7 +90,7 @@ export async function recordIncomingSms(rawBody: unknown) {
     operator,
     receivedAt,
     otpMessageId,
-    summary: { sender: p.sender, recipient: p.recipient, matched, operator, has_otp: Boolean(otp) },
+    summary: { sender: p.sender, recipient: p.recipient, matched, operator, has_otp: Boolean(otp), parser: parsed.parser },
   };
 }
 

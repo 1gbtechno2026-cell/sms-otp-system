@@ -84,6 +84,7 @@ curl -X POST http://localhost:4000/api/phones \
 
 - **URL:** `https://<your-host>/sms/receive` or `https://<your-host>/api/sms/receive` (method `POST`, JSON body)
 - **Header:** `Authorization: Bearer <SMS_API_TOKEN>`
+- Forwarder template (verified): message `%t - %s (%c) <br/>Message: %m (%d)`, subject `You have a new SMS at the number %i`.
 - Body: the app's default `{"subject": "SMS received at the number 8796723446", "message": "Incoming - ICICIB (SIM1)<br/>Message: …"}`.
   The receiving phone is read from `subject`; the bank sender from `message`.
 
@@ -120,9 +121,29 @@ src/
   index.ts config.ts db.ts
   models/   Phone.ts OtpMessage.ts RawMessageLog.ts
   lib/      phone.ts auth.ts rawLog.ts
-  services/ otpParse.ts smsService.ts
+  services/ otpParse.ts smsService.ts parsers/
   routes/   phones.ts sms.ts logs.ts  # sms.ts = POST /sms/receive + GET /api/otps
   scripts/  otpParseTest.ts smsPayloadTest.ts
 ```
 
-Adding a bank: paste its SMS into `otpParseTest.ts` with expected values first, then adjust `otpParse.ts`.
+## Parsers
+
+`parseSms(message, sender?)` picks a **bank parser** for the SMS, then fills any gap from the **generic**
+keyword-anchored rules. Each stored row records which one read it in `otp_messages.parser`
+(`icici`, `pine-labs`, `transcorp`, `rbl`, `indusind`, or `generic`).
+
+```
+src/services/
+  otpParse.ts            # parseSms() + generic rules (keyword-anchored; NO bare-digit fallback)
+  parsers/types.ts       # BankParser / Pattern
+  parsers/shared.ts      # D = 4-8 digits not inside a longer digit run
+  parsers/banks/*.ts     # one file per bank + index.ts registry
+```
+
+**Add a bank:**
+1. Paste its real SMS into `src/scripts/otpParseTest.ts` with the expected `otp`, `last4`, `amount` and `parser` name. Run `npm run test:parse`.
+2. If it already passes via `generic`, you are done (the test stays as a regression guard).
+3. Otherwise create `parsers/banks/<bank>.ts` (copy `transcorp.ts`): a `matches()` that recognises the bank by sender id or text, plus only the patterns that are special. Register it in `parsers/banks/index.ts`.
+4. `npm run test:all`, then `npm run build` (commits `dist/`), push, redeploy.
+
+Rules: the OTP is always a string; every OTP pattern must be anchored to a keyword; never add a "first 6 digits" fallback.

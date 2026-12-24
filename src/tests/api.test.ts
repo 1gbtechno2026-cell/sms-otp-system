@@ -262,6 +262,28 @@ describe("GET /api/otps", () => {
   });
 });
 
+describe("multiple parsers via the webhook", () => {
+  it("Transcorp message without card/amount: OTP stored, other fields null, parser recorded", async () => {
+    const TRANSCORP = "990015 is your OTP for your transaction on Transcorp. Dont share the OTP with anyone. Visit transcorpint.com/cards if unauthorized.";
+    const before = new Date().toISOString();
+    await hook(wrapped(PHONE, "TRNSCP", TRANSCORP));
+    const j = await otps(`phone=${PHONE}&since=${before}`);
+    const hit = j.otps.find((o: any) => o.otp === "990015");
+    assert.ok(hit, "OTP 990015 should be queryable");
+    assert.equal(hit.card_last4, null);
+    assert.equal(hit.amount, null);
+    const row = await mongoose.connection.collection("otp_messages").findOne({ otp: "990015" });
+    assert.equal(row?.parser, "transcorp");
+    assert.equal(row?.message, TRANSCORP);
+  });
+  it("unknown bank falls back to the generic parser", async () => {
+    await hook(wrapped(PHONE, "NEWBNK", "Use OTP 445566 to pay INR 99.50 on Card XX1111."));
+    const row = await mongoose.connection.collection("otp_messages").findOne({ otp: "445566" });
+    assert.equal(row?.parser, "generic");
+    assert.equal(row?.card_last4, "1111");
+  });
+});
+
 describe("raw message log", () => {
   const col = () => mongoose.connection.collection("raw_message_logs");
   const waitFor = async <T>(fn: () => Promise<T | null | undefined>, ms = 3000): Promise<T> => {
@@ -287,10 +309,11 @@ describe("raw message log", () => {
     assert.equal(row.path, "/sms/receive");
     assert.deepEqual(
       { ...row.parsed },
-      { sender: "ICICIB", recipient: PHONE, matched: true, operator: "JIO", has_otp: true },
+      { sender: "ICICIB", recipient: PHONE, matched: true, operator: "JIO", has_otp: true, parser: "icici" },
     );
     const linked = await mongoose.connection.collection("otp_messages").findOne({ _id: row.otp_message_id });
     assert.equal(linked?.otp, "059171");
+    assert.equal(linked?.parser, "icici"); // which bank parser read it
     assert.ok(JSON.parse(row.body).message.includes(m)); // raw payload kept verbatim
   });
   it("Authorization / x-api-key are never stored", async () => {

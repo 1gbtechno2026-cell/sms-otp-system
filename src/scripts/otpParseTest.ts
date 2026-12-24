@@ -9,10 +9,12 @@
  *
  * No network, no database, no Redis.
  */
-import { extractOtp, extractCardLast4, extractAmount, explainOtpMatch, explainCardMatch } from "../services/otpParse.js";
+import { extractOtp, extractCardLast4, extractAmount, explainOtpMatch, explainCardMatch, parseSms } from "../services/otpParse.js";
 
 interface Case {
   bank: string;
+  /** Which parser must claim this SMS: a bank name, or "generic". */
+  parser: string;
   otp: string | null;
   last4: string | null;
   amount: string | null;
@@ -24,6 +26,7 @@ interface Case {
 const CASES: Case[] = [
   {
     bank: "Pine Labs",
+    parser: "pine-labs",
     otp: "620673",
     last4: "7845",
     amount: "152.00",
@@ -34,6 +37,7 @@ const CASES: Case[] = [
   },
   {
     bank: "ICICI",
+    parser: "icici",
     otp: "059171",
     last4: "8002",
     amount: "70900.00",
@@ -44,6 +48,7 @@ const CASES: Case[] = [
   },
   {
     bank: "Transcorp",
+    parser: "transcorp",
     otp: "742161",
     last4: "8342",
     amount: null,
@@ -54,6 +59,7 @@ const CASES: Case[] = [
   },
   {
     bank: "RBL",
+    parser: "rbl",
     otp: "964589",
     last4: "1190",
     amount: "152.00",
@@ -64,6 +70,7 @@ const CASES: Case[] = [
   },
   {
     bank: "IndusInd",
+    parser: "indusind",
     otp: "667918",
     last4: "4158",
     amount: "152.00",
@@ -75,10 +82,22 @@ const CASES: Case[] = [
       "ending 4158 Reference # ECOM_5276533398459828604.This OTP is usable only once and is valid " +
       "for 10 mins. PLS DO NOT SHARE THE OTP WITH ANYONE - IndusInd Bank",
   },
+  {
+    bank: "Transcorp (no card)",
+    parser: "transcorp",
+    otp: "990015",
+    last4: null,
+    amount: null,
+    trap: "same bank as above but NO card number and NO amount — OTP must still be read, last4 must be null",
+    sms:
+      "990015 is your OTP for your transaction on Transcorp. Dont share the OTP with anyone. " +
+      "Visit transcorpint.com/cards if unauthorized.",
+  },
 
   // ---- negative cases: these must NOT yield an OTP -----------------------
   {
     bank: "(not an OTP) delivery",
+    parser: "generic",
     otp: null,
     last4: null,
     amount: null,
@@ -87,6 +106,7 @@ const CASES: Case[] = [
   },
   {
     bank: "(not an OTP) marketing",
+    parser: "generic",
     otp: null,
     last4: null,
     amount: "4999",
@@ -116,6 +136,7 @@ for (const c of CASES) {
     check(`${c.bank} otp`, otp, c.otp, c.trap),
     check(`${c.bank} last4`, last4, c.last4, c.trap),
     check(`${c.bank} amount`, amount, c.amount, c.trap),
+    check(`${c.bank} parser`, parseSms(c.sms).parser, c.parser, c.trap),
   ];
   const ok = results.every(Boolean);
   console.log(
@@ -137,6 +158,24 @@ check("ICICI OTP keeps its leading zero", extractOtp(icici)?.startsWith("0"), tr
 const indus = CASES[4].sms;
 check("IndusInd must not slice the OTP out of the reference number", extractOtp(indus) === "52765333", false);
 check("IndusInd must not return the duration as the OTP", extractOtp(indus) === "10", false);
+console.log("  (silent = all held)");
+
+console.log("\nParser selection");
+// A bank can be recognised from the sender id alone, when the body never names it.
+check("sender id ICICIB selects the icici parser", parseSms("123456 is the OTP for your txn", "ICICIB").parser, "icici");
+check("...and still reads the OTP", parseSms("123456 is the OTP for your txn", "ICICIB").otp, "123456");
+// An unknown bank still works through the generic rules.
+const unknown = parseSms("Use OTP 445566 to pay INR 99.50 on Card XX1111. Do not share.");
+check("unknown bank uses generic", unknown.parser, "generic");
+check("unknown bank otp", unknown.otp, "445566");
+check("unknown bank last4", unknown.card_last4, "1111");
+check("unknown bank amount", unknown.amount, "99.50");
+// A bank parser that cannot read a field falls back to the generic rules instead of returning nothing.
+const odd = parseSms("Transcorp: your code is OTP: 778899");
+check("bank parser falls back to generic rules", odd.otp, "778899");
+check("...but is still attributed to the bank", odd.parser, "transcorp");
+// Everything stays a string, never a number.
+check("otp is a string", typeof parseSms(CASES[1].sms).otp, "string");
 console.log("  (silent = all held)");
 
 console.log(failures === 0 ? "\nPASS — all cases\n" : `\nFAIL — ${failures} assertion(s)\n`);

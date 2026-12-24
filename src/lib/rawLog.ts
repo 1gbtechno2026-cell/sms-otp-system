@@ -8,7 +8,7 @@ const HEADER_ALLOWLIST = ["user-agent", "content-type", "content-length"]; // ne
 
 /** What a route handler tells the log about what it did (set on res.locals.rawLog). */
 export interface RawLogExtra {
-  parsed?: { sender: string; recipient: string; matched: boolean; operator: string; has_otp: boolean };
+  parsed?: { sender: string; recipient: string; matched: boolean; operator: string; has_otp: boolean; parser?: string };
   otp_message_id?: unknown;
   error?: string;
 }

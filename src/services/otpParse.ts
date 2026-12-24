@@ -23,6 +23,10 @@
  *    number that becomes 59171 and fails.
  */
 
+import { BANK_PARSERS } from "./parsers/banks/index.js";
+import { D } from "./parsers/shared.js";
+import type { BankParser, Pattern } from "./parsers/types.js";
+
 /** How a bank might name a one-time password. Extend this, not the patterns. */
 const OTP_WORD = String.raw`(?:O\.?T\.?P|One[\s-]*Time[\s-]*(?:Password|Passcode|Pass|Pin|PIN))`;
 
@@ -31,9 +35,8 @@ const OTP_WORD = String.raw`(?:O\.?T\.?P|One[\s-]*Time[\s-]*(?:Password|Passcode
  * pattern happily matches an 8-digit slice out of the middle of
  * ECOM_5276533398459828604 and returns a plausible-looking wrong OTP.
  */
-const D = String.raw`(?<!\d)(\d{4,8})(?!\d)`;
 
-const OTP_PATTERNS: Array<{ why: string; re: RegExp }> = [
+const OTP_PATTERNS: Pattern[] = [
   {
     // "059171 is the OTP for...", "742161 is your OTP", "964589 is OTP for",
     // "667918 is the One Time Password (OTP) for..."
@@ -57,28 +60,7 @@ const OTP_PATTERNS: Array<{ why: string; re: RegExp }> = [
   },
 ];
 
-/** The OTP, as sent. Null when no OTP keyword anchors a digit run — which is the
- *  correct answer for a delivery receipt or a marketing SMS. */
-export function extractOtp(message: string): string | null {
-  const text = String(message || "");
-  for (const { re } of OTP_PATTERNS) {
-    const hit = text.match(re);
-    if (hit?.[1]) return hit[1];
-  }
-  return null;
-}
-
-/** Which pattern matched — for diagnosing a new bank's format without logging
- *  the code itself. */
-export function explainOtpMatch(message: string): string | null {
-  const text = String(message || "");
-  for (const { why, re } of OTP_PATTERNS) {
-    if (re.test(text)) return why;
-  }
-  return null;
-}
-
-const CARD_PATTERNS: Array<{ why: string; re: RegExp }> = [
+const CARD_PATTERNS: Pattern[] = [
   {
     // A masked PAN: "817546****7845", "4111 **** **** 1111", "XXXX1234".
     // FIRST, because it must beat the generic "card <digits>" rule below — that
@@ -104,31 +86,59 @@ const CARD_PATTERNS: Array<{ why: string; re: RegExp }> = [
   },
 ];
 
-/**
- * Last 4 of the card the SMS is about — the value that proves an arriving code
- * belongs to THIS order's card rather than another running one.
- */
-export function extractCardLast4(message: string): string | null {
-  const text = String(message || "");
-  for (const { re } of CARD_PATTERNS) {
+const AMOUNT_PATTERNS: Pattern[] = [
+  { why: "inr-or-rs", re: /\b(?:INR|Rs\.?|₹)\s*([\d,]+(?:\.\d{1,2})?)/i },
+];
+
+function first(patterns: Pattern[] | undefined, text: string): { value: string; why: string } | null {
+  for (const { why, re } of patterns ?? []) {
     const hit = text.match(re);
-    if (hit?.[1]) return hit[1];
+    if (hit?.[1]) return { value: hit[1], why };
   }
   return null;
 }
 
-export function explainCardMatch(message: string): string | null {
+export interface ParsedSms {
+  /** Which parser claimed the SMS: a bank's name, or "generic". */
+  parser: string;
+  otp: string | null;
+  card_last4: string | null;
+  amount: string | null;
+  /** Which rule produced each value (for diagnosing a new format without logging the code). */
+  otpVia: string | null;
+  cardVia: string | null;
+}
+
+/** The bank parser that claims this SMS, if any. */
+export function detectBank(sms: string, sender?: string): BankParser | undefined {
+  return BANK_PARSERS.find((p) => p.matches(sms, sender));
+}
+
+/**
+ * Parse one SMS. The claiming bank parser's own rules run first; whatever they miss falls back to
+ * the generic keyword-anchored rules. There is deliberately NO "any 6-digit run" fallback.
+ */
+export function parseSms(message: string, sender?: string): ParsedSms {
   const text = String(message || "");
-  for (const { why, re } of CARD_PATTERNS) {
-    if (re.test(text)) return why;
-  }
-  return null;
+  const bank = detectBank(text, sender);
+  const otp = first(bank?.otp, text) ?? first(OTP_PATTERNS, text);
+  const card = first(bank?.cardLast4, text) ?? first(CARD_PATTERNS, text);
+  const amount = first(bank?.amount, text) ?? first(AMOUNT_PATTERNS, text);
+  return {
+    parser: bank?.name ?? "generic",
+    otp: otp?.value ?? null,
+    card_last4: card?.value ?? null,
+    amount: amount ? amount.value.replace(/,/g, "") : null,
+    otpVia: otp?.why ?? null,
+    cardVia: card?.why ?? null,
+  };
 }
 
-/** Amount the bank says it is charging, e.g. "INR 70900.00" -> "70900.00".
- *  Lets a strategy refuse an OTP for a transaction that is not the one it is
- *  making — a cheap guard against authorising someone else's charge. */
-export function extractAmount(message: string): string | null {
-  const hit = String(message || "").match(/\b(?:INR|Rs\.?|₹)\s*([\d,]+(?:\.\d{1,2})?)/i);
-  return hit ? hit[1].replace(/,/g, "") : null;
-}
+/** The OTP, as sent (always a string: "059171" must keep its zero). Null when no keyword anchors a code. */
+export const extractOtp = (message: string, sender?: string) => parseSms(message, sender).otp;
+/** Last 4 of the card the SMS is about. */
+export const extractCardLast4 = (message: string, sender?: string) => parseSms(message, sender).card_last4;
+/** Amount the bank says it is charging, e.g. "INR 70900.00" -> "70900.00". */
+export const extractAmount = (message: string, sender?: string) => parseSms(message, sender).amount;
+export const explainOtpMatch = (message: string, sender?: string) => parseSms(message, sender).otpVia;
+export const explainCardMatch = (message: string, sender?: string) => parseSms(message, sender).cardVia;

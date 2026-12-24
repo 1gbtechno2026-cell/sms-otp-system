@@ -7,6 +7,7 @@ const OtpMessageSchema = new Schema({
     otp: { type: String, default: null }, // string: leading zeros must survive
     card_last4: { type: String, default: null },
     amount: { type: String, default: null }, // string: "152.00"
+    parser: { type: String, default: "generic" },
     matched: { type: Boolean, default: false },
     complete_message: { type: String, default: "" },
     received_at: { type: Date, default: Date.now },

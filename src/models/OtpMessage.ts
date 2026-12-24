@@ -8,6 +8,8 @@ export interface IOtpMessage {
   otp: string | null;
   card_last4: string | null;
   amount: string | null;
+  /** Which parser read this SMS: a bank name or "generic". */
+  parser: string;
   matched: boolean;
   complete_message: string;
   received_at: Date;
@@ -23,6 +25,7 @@ const OtpMessageSchema = new Schema<IOtpMessage>({
   otp: { type: String, default: null }, // string: leading zeros must survive
   card_last4: { type: String, default: null },
   amount: { type: String, default: null }, // string: "152.00"
+  parser: { type: String, default: "generic" },
   matched: { type: Boolean, default: false },
   complete_message: { type: String, default: "" },
   received_at: { type: Date, default: Date.now },
