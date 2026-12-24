@@ -13,7 +13,9 @@
     "test:parse": "tsx src/scripts/otpParseTest.ts",
     "test:flow": "tsx src/scripts/smsPayloadTest.ts",
     "test": "tsx --test src/tests/api.test.ts",
-    "test:all": "npm run test:parse && npm run test:flow && npm test"
+    "test:all": "npm run test:parse && npm run test:flow && npm test",
+    "build": "tsc -p tsconfig.build.json",
+    "start:prod": "node dist/index.js"
   },
   "dependencies": {
     "dotenv": "^18.0.10",
@@ -27,5 +29,6 @@
     "@types/node": "^26.6.12",
     "tsx": "^4.23.16",
     "typescript": "^7.1.2"
-  }
+  },
+  "main": "dist/index.js"
 }

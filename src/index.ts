@@ -20,9 +20,18 @@ app.use((err: Error & { status?: number }, _req: express.Request, res: express.R
   res.status(status).json({ success: false, message: status === 400 ? "Invalid request body" : "Internal error" });
 });
 
-await connectDb();
-app.listen(config.port, () => {
-  console.log(`[server] listening on :${config.port}`);
-  if (!config.smsApiToken) console.warn("[server] SMS_API_TOKEN unset — /sms/receive returns 503");
-  if (!config.apiKey) console.warn("[server] API_KEY unset — /api/* returns 503");
+// No top-level await: hosts like Hostinger (LiteSpeed lsnode) load the entry with require(),
+// which refuses modules containing top-level await.
+async function main() {
+  await connectDb();
+  app.listen(config.port, () => {
+    console.log(`[server] listening on :${config.port}`);
+    if (!config.smsApiToken) console.warn("[server] SMS_API_TOKEN unset — /sms/receive returns 503");
+    if (!config.apiKey) console.warn("[server] API_KEY unset — /api/* returns 503");
+  });
+}
+
+main().catch((err) => {
+  console.error("[server] failed to start:", err instanceof Error ? err.message : err);
+  process.exit(1);
 });
