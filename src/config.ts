@@ -9,6 +9,8 @@ export const config = {
   apiKey: process.env.API_KEY || "",
   /** Opt-in: drop byte-identical webhook retries (unique raw_hash). Default off = full audit trail. */
   webhookDedupe: String(process.env.WEBHOOK_DEDUPE || "false").toLowerCase() === "true",
+  /** Raw webhook log retention in days (raw bodies contain OTPs). 0 = keep forever. */
+  rawLogTtlDays: Number(process.env.RAW_LOG_TTL_DAYS ?? 30) || 0,
 } as const;
 
 export type ConfigKey = keyof typeof config;

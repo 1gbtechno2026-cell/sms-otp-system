@@ -262,6 +262,127 @@ describe("GET /api/otps", () => {
   });
 });
 
+describe("raw message log", () => {
+  const col = () => mongoose.connection.collection("raw_message_logs");
+  const waitFor = async <T>(fn: () => Promise<T | null | undefined>, ms = 3000): Promise<T> => {
+    const end = Date.now() + ms;
+    for (;;) {
+      const v = await fn();
+      if (v) return v;
+      if (Date.now() > end) throw new Error("timed out waiting for raw log");
+      await new Promise((r) => setTimeout(r, 50));
+    }
+  };
+  const logs = (qs = "") => api(`/api/logs?${qs}`, { headers: withKey() }).then((r) => r.json() as Promise<any>);
+  const marker = () => `marker${Date.now()}${Math.floor(Math.random() * 1e6)}`;
+
+  it("a stored message is logged with body, parsed summary and a link to otp_messages", async () => {
+    const m = marker();
+    await hook(wrapped(PHONE, "ICICIB", `${ICICI} ${m}`));
+    const row: any = await waitFor(async () => {
+      const d: any = await col().findOne({ body: { $regex: m } });
+      return d?.outcome === "stored" ? d : null;
+    });
+    assert.equal(row.http_status, 200);
+    assert.equal(row.path, "/sms/receive");
+    assert.deepEqual(
+      { ...row.parsed },
+      { sender: "ICICIB", recipient: PHONE, matched: true, operator: "JIO", has_otp: true },
+    );
+    const linked = await mongoose.connection.collection("otp_messages").findOne({ _id: row.otp_message_id });
+    assert.equal(linked?.otp, "059171");
+    assert.ok(JSON.parse(row.body).message.includes(m)); // raw payload kept verbatim
+  });
+  it("Authorization / x-api-key are never stored", async () => {
+    const m = marker();
+    await hook(wrapped(PHONE, "ICICIB", `${ICICI} ${m}`));
+    const row: any = await waitFor(() => col().findOne({ body: { $regex: m } }));
+    const keys = Object.keys(row.headers);
+    assert.ok(keys.includes("content-type"));
+    assert.ok(keys.every((k) => ["user-agent", "content-type", "content-length"].includes(k)), keys.join());
+    assert.ok(!keys.includes("authorization") && !keys.includes("x-api-key"));
+    assert.ok(!JSON.stringify(row).includes(TOKEN));
+  });
+  it("unregistered phone => outcome unmatched_phone", async () => {
+    const m = marker();
+    await hook(wrapped("9333333333", "X", `555666 is your OTP ${m}`));
+    const row: any = await waitFor(async () => {
+      const d: any = await col().findOne({ body: { $regex: m } });
+      return d?.outcome === "unmatched_phone" ? d : null;
+    });
+    assert.equal(row.parsed.matched, false);
+  });
+  it("unrecognized payload => bad_payload, body still kept", async () => {
+    const m = marker();
+    assert.equal((await hook({ weird: m })).status, 400);
+    const row: any = await waitFor(async () => {
+      const d: any = await col().findOne({ body: { $regex: m } });
+      return d?.outcome === "bad_payload" ? d : null;
+    });
+    assert.equal(row.http_status, 400);
+    assert.equal(row.parsed, null);
+  });
+  it("malformed JSON with a valid token is logged as raw text; with a wrong token it is not", async () => {
+    const m = marker();
+    const post = (token: string, body: string) =>
+      api("/sms/receive", { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body });
+    assert.equal((await post(TOKEN, `{bad ${m}`)).status, 400);
+    const row: any = await waitFor(() => col().findOne({ body: `{bad ${m}` }));
+    assert.equal(row.outcome, "bad_payload");
+    const m2 = marker();
+    await post("wrong", `{bad ${m2}`);
+    await new Promise((r) => setTimeout(r, 300));
+    assert.equal(await col().countDocuments({ body: { $regex: m2 } }), 0);
+  });
+  it("a wrong token creates no log entry", async () => {
+    const m = marker();
+    assert.equal((await hook(wrapped(PHONE, "X", `1 ${m}`), "wrong")).status, 401);
+    await new Promise((r) => setTimeout(r, 300));
+    assert.equal(await col().countDocuments({ body: { $regex: m } }), 0);
+  });
+  it("the /api/sms alias is logged with its own path", async () => {
+    const m = marker();
+    await api("/api/sms/receive", { method: "POST", headers: { authorization: `Bearer ${TOKEN}`, "content-type": "application/json" }, body: JSON.stringify(wrapped(PHONE, "ICICIB", `${ICICI} ${m}`)) });
+    const row: any = await waitFor(() => col().findOne({ body: { $regex: m } }));
+    assert.equal(row.path, "/api/sms/receive");
+  });
+  it("TTL index exists (30 days by default)", async () => {
+    const idx = (await col().indexes()).find((i) => i.name === "ttl_received_at");
+    assert.equal(idx?.expireAfterSeconds, 30 * 86400);
+  });
+
+  describe("GET /api/logs", () => {
+    it("requires the API key", async () => {
+      assert.equal((await api("/api/logs")).status, 401);
+    });
+    it("validates params", async () => {
+      for (const qs of ["limit=0", "limit=201", "outcome=nope", "since=yesterday", "phone=12"])
+        assert.equal((await api(`/api/logs?${qs}`, { headers: withKey() })).status, 400, qs);
+    });
+    it("filters by outcome and phone, newest first, includes the raw body", async () => {
+      const j = await logs("outcome=bad_payload");
+      assert.ok(j.count >= 1);
+      assert.ok(j.logs.every((l: any) => l.outcome === "bad_payload"));
+      const stored = await logs(`outcome=stored&phone=${PHONE}&limit=200`);
+      assert.ok(stored.count >= 1);
+      assert.ok(stored.logs.every((l: any) => l.parsed.recipient === PHONE));
+      const t = stored.logs.map((l: any) => Date.parse(l.received_at));
+      assert.deepEqual(t, [...t].sort((a, b) => b - a));
+      assert.ok(typeof stored.logs[0].body === "string");
+      assert.ok(!JSON.stringify(stored).includes(TOKEN));
+    });
+    it("paginates with next_before and filters with since", async () => {
+      const p1 = await logs("limit=2");
+      assert.equal(p1.count, 2);
+      assert.ok(p1.next_before);
+      const p2 = await logs(`limit=2&before=${encodeURIComponent(p1.next_before)}`);
+      const ids1 = new Set(p1.logs.map((l: any) => l.id));
+      assert.ok(p2.logs.every((l: any) => !ids1.has(l.id)));
+      assert.equal((await logs("since=2099-01-01T00:00:00Z")).count, 0);
+    });
+  });
+});
+
 describe("logging hygiene", () => {
   it("server output never contains OTP values or secrets", async () => {
     // Fresh server so we can capture all of its output.

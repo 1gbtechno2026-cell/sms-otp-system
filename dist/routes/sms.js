@@ -1,17 +1,21 @@
 import { Router } from "express";
 import { z } from "zod";
 import { requireApiKey, requireBearer } from "../lib/auth.js";
+import { rawLog } from "../lib/rawLog.js";
 import { queryOtps, recordIncomingSms, SmsPayloadError } from "../services/smsService.js";
 import { badRequest, phoneField } from "./phones.js";
 /** Mounted at /sms — Bearer-authenticated webhook for the Android forwarder. */
 export const smsRouter = Router();
 smsRouter.use(requireBearer("smsApiToken"));
+smsRouter.use(rawLog()); // every authenticated request is kept in raw_message_logs
 smsRouter.post("/receive", async (req, res) => {
     try {
         const r = await recordIncomingSms(req.body);
+        res.locals.rawLog = { parsed: r.summary, otp_message_id: r.otpMessageId };
         res.json({ success: true, matched: r.matched, operator: r.operator, receivedAt: r.receivedAt.toISOString() });
     }
     catch (err) {
+        res.locals.rawLog = { error: err instanceof Error ? err.message : "unknown" };
         if (err instanceof SmsPayloadError)
             return void res.status(400).json({ success: false, message: err.message });
         console.error("[sms] receive failed:", err instanceof Error ? err.message : "unknown");

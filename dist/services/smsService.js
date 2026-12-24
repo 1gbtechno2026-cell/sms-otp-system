@@ -58,8 +58,9 @@ export async function recordIncomingSms(rawBody) {
     if (config.webhookDedupe) {
         doc.raw_hash = createHash("sha256").update(`${p.sender}\n${p.message}\n${p.subject}`).digest("hex");
     }
+    let otpMessageId = null;
     try {
-        await OtpMessage.create(doc);
+        otpMessageId = (await OtpMessage.create(doc))._id;
     }
     catch (err) {
         if (err.code !== 11000)
@@ -68,7 +69,13 @@ export async function recordIncomingSms(rawBody) {
     }
     // Never log the OTP value, only whether one was found.
     console.log(`[sms] otp=${otp ? "yes" : "no"} phone=…${p.recipient.slice(-4)} matched=${matched} operator=${operator || "-"}`);
-    return { matched, operator, receivedAt };
+    return {
+        matched,
+        operator,
+        receivedAt,
+        otpMessageId,
+        summary: { sender: p.sender, recipient: p.recipient, matched, operator, has_otp: Boolean(otp) },
+    };
 }
 /**
  * Returns rows for `phone` received at/after `since`, newest first.
