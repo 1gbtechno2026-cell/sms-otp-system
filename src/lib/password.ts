@@ -19,5 +19,10 @@ export async function verifyPassword(password: string, stored: string): Promise<
   return key.length === expected.length && timingSafeEqual(key, expected);
 }
 
-/** Verified against when the phone is unknown, so "no such account" costs the same time as "wrong password". */
-export const DUMMY_HASH = await hashPassword(randomBytes(8).toString("hex"));
+let dummy: Promise<string> | undefined;
+/**
+ * Verified against when the phone is unknown, so "no such account" costs the same time as "wrong password".
+ * Created lazily: NO top-level await anywhere in the server (Hostinger's loader require()s the entry file,
+ * which fails for modules with top-level await — see src/tests/hostinger.test.ts).
+ */
+export const getDummyHash = () => (dummy ??= hashPassword(randomBytes(8).toString("hex")));

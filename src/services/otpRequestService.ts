@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { config } from "../config.js";
 import { Limiter } from "../lib/rateLimit.js";
-import { DUMMY_HASH, verifyPassword } from "../lib/password.js";
+import { getDummyHash, verifyPassword } from "../lib/password.js";
 import { Account } from "../models/Account.js";
 import { OtpMessage } from "../models/OtpMessage.js";
 import { OtpRequest } from "../models/OtpRequest.js";
@@ -19,7 +19,7 @@ export async function startOtpRequest(phone: string, password: string, ip: strin
   if (failures.blocked(phone)) return { ok: false, reason: "locked", retryAfter: failures.retryAfterSec(phone) };
 
   const account = await Account.findOne({ phone }).lean();
-  const good = await verifyPassword(password, account?.passwordHash ?? DUMMY_HASH);
+  const good = await verifyPassword(password, account?.passwordHash ?? (await getDummyHash()));
   if (!account || !account.isActive || !good) {
     failures.add(phone);
     return { ok: false, reason: "invalid" };
