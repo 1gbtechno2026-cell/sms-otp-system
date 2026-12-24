@@ -30,7 +30,7 @@ npm run typecheck
 | `POST /api/phones` | `x-api-key` | `{phone, operator, label?}`; idempotent upsert; operator uppercased; re-activates |
 | `GET /api/phones` | `x-api-key` | list |
 | `DELETE /api/phones/:phone` | `x-api-key` | soft delete (`isActive:false`) |
-| `POST /sms/receive` | Bearer | forwarder webhook |
+| `POST /sms/receive` | Bearer | forwarder webhook (also served at `/api/sms/receive`, same token) |
 | `GET /api/otps` | `x-api-key` | `phone`, `since` (required, inclusive), `operator`, `limit` (≤100, default 20), `onlyWithOtp` (default true) |
 
 Phones are normalized (digits only; leading `91`/`0` dropped) and must end up 10 digits.
@@ -53,7 +53,7 @@ curl -X POST http://localhost:4000/api/phones \
 
 ## Point the Android forwarder at the server
 
-- **URL:** `https://<your-host>/sms/receive` (method `POST`, JSON body)
+- **URL:** `https://<your-host>/sms/receive` or `https://<your-host>/api/sms/receive` (method `POST`, JSON body)
 - **Header:** `Authorization: Bearer <SMS_API_TOKEN>`
 - Body: the app's default `{"subject": "SMS received at the number 8796723446", "message": "Incoming - ICICIB (SIM1)<br/>Message: …"}`.
   The receiving phone is read from `subject`; the bank sender from `message`.

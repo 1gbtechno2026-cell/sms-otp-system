@@ -158,6 +158,15 @@ describe("webhook", () => {
     assert.equal(j.operator, "JIO");
     assert.ok(!Number.isNaN(Date.parse(j.receivedAt)));
   });
+  it("/api/sms/receive is an alias with the same Bearer auth", async () => {
+    const body = JSON.stringify(wrapped(PHONE, "ICICIB", ICICI));
+    const ok = await api("/api/sms/receive", { method: "POST", headers: { authorization: `Bearer ${TOKEN}`, "content-type": "application/json" }, body });
+    assert.equal(ok.status, 200);
+    assert.equal(((await ok.json()) as any).matched, true);
+    // x-api-key must NOT be accepted here, and a wrong/missing Bearer is 401.
+    const bad = await api("/api/sms/receive", { method: "POST", headers: { "x-api-key": KEY, "content-type": "application/json" }, body });
+    assert.equal(bad.status, 401);
+  });
   it("matched=false, operator '' for an unregistered phone — still stored", async () => {
     const j = await (await hook(wrapped("9111111111", "X", "111222 is your OTP"))).json() as any;
     assert.equal(j.matched, false);

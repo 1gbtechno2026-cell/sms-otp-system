@@ -8,7 +8,9 @@ const app = express();
 app.use(express.json({ limit: "1mb" }));
 
 app.get("/health", (_req, res) => void res.json({ ok: true }));
+// Webhook is reachable at both paths (same Bearer auth); /api/sms is an alias for forwarder apps configured with it.
 app.use("/sms", smsRouter);
+app.use("/api/sms", smsRouter);
 app.use("/api/phones", phonesRouter);
 app.use("/api/otps", otpsRouter);
 
