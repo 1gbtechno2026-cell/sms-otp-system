@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import type { NextFunction, Request, Response } from "express";
 import { config } from "../config.js";
+import { hasValidSession } from "./session.js";
 
 /** Constant-time compare. Unequal lengths return false without calling timingSafeEqual (it would throw). */
 export function safeEqual(given: string, expected: string): boolean {
@@ -36,5 +37,18 @@ export function requireApiKey() {
     const key = req.header("x-api-key") || "";
     if (!key || !safeEqual(key, config.apiKey)) return void unauthorized(res);
     next();
+  };
+}
+
+/**
+ * Admin access: a valid admin-UI session cookie OR the x-api-key (scripts / automation).
+ * 503 only when neither mechanism is configured.
+ */
+export function requireAdmin() {
+  const apiKey = requireApiKey();
+  return (req: Request, res: Response, next: NextFunction) => {
+    if (hasValidSession(req)) return next();
+    if (!config.apiKey && config.adminPassword) return void unauthorized(res);
+    apiKey(req, res, next);
   };
 }

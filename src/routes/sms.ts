@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
-import { requireApiKey, requireBearer } from "../lib/auth.js";
+import { requireAdmin, requireBearer } from "../lib/auth.js";
 import { rawLog, type RawLogExtra } from "../lib/rawLog.js";
 import { queryOtps, recordIncomingSms, SmsPayloadError } from "../services/smsService.js";
 import { badRequest, phoneField } from "./phones.js";
@@ -36,7 +36,7 @@ const otpsQuery = z.object({
 
 /** Mounted at /api/otps — API-key-authenticated lookup. */
 export const otpsRouter = Router();
-otpsRouter.use(requireApiKey());
+otpsRouter.use(requireAdmin());
 
 otpsRouter.get("/", async (req, res) => {
   const parsed = otpsQuery.safeParse(req.query);

@@ -10,4 +10,13 @@ export const config = {
     webhookDedupe: String(process.env.WEBHOOK_DEDUPE || "false").toLowerCase() === "true",
     /** Raw webhook log retention in days (raw bodies contain OTPs). 0 = keep forever. */
     rawLogTtlDays: Number(process.env.RAW_LOG_TTL_DAYS ?? 30) || 0,
+    /** Admin UI login password. Unset => admin login returns 503 (API key still works for scripts). */
+    adminPassword: process.env.ADMIN_PASSWORD || "",
+    /** Signs the admin session cookie. Unset => a random one per boot (sessions end on restart). */
+    sessionSecret: process.env.SESSION_SECRET || "",
+    /** An OTP that arrived up to this many seconds BEFORE the lookup started may still be returned. */
+    otpLookbackSeconds: Number(process.env.OTP_LOOKBACK_SECONDS ?? 30) || 0,
+    otpRequestTtlMinutes: Number(process.env.OTP_REQUEST_TTL_MINUTES) || 5,
+    otpRequestIpLimit: Number(process.env.OTP_REQUEST_IP_LIMIT) || 30, // per 10 min
+    adminLoginIpLimit: Number(process.env.ADMIN_LOGIN_IP_LIMIT) || 10, // per 15 min
 };

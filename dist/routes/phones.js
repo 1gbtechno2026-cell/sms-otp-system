@@ -1,10 +1,10 @@
 import { Router } from "express";
 import { z } from "zod";
-import { requireApiKey } from "../lib/auth.js";
+import { requireAdmin } from "../lib/auth.js";
 import { normalizePhone } from "../lib/phone.js";
 import { Phone } from "../models/Phone.js";
 export const phonesRouter = Router();
-phonesRouter.use(requireApiKey());
+phonesRouter.use(requireAdmin());
 export const phoneField = z
     .string()
     .transform(normalizePhone)

@@ -1,10 +1,10 @@
 import { Router } from "express";
 import { z } from "zod";
-import { requireApiKey } from "../lib/auth.js";
+import { requireAdmin } from "../lib/auth.js";
 import { RawMessageLog } from "../models/RawMessageLog.js";
 import { badRequest, phoneField } from "./phones.js";
 export const logsRouter = Router();
-logsRouter.use(requireApiKey());
+logsRouter.use(requireAdmin());
 const iso = z
     .string()
     .refine((s) => /^\d{4}-\d{2}-\d{2}T/.test(s) && !Number.isNaN(Date.parse(s)), "must be an ISO-8601 timestamp")
