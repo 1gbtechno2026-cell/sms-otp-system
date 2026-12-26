@@ -34,6 +34,7 @@ npm run typecheck
 | `POST /sms/receive` | Bearer | forwarder webhook (also served at `/api/sms/receive`, same token) |
 | `GET /api/logs` | `x-api-key` | raw log of every forwarder request (see below) |
 | `GET /api/otps` | `x-api-key` | `phone`, `since` (required, inclusive), `operator`, `limit` (≤100, default 20), `onlyWithOtp` (default true) |
+| `GET /api/otps/recent` | `x-api-key` | OTPs of **all** phones since `since` (required, inclusive), `limit` (≤500, default 300), newest first. One poller can serve many clients (used by the Transcorp statement downloader). |
 
 Phones are normalized (digits only; leading `91`/`0` dropped) and must end up 10 digits.
 

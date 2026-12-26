@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireApiKey, requireBearer } from "../lib/auth.js";
 import { rawLog } from "../lib/rawLog.js";
 import { queryOtps, recordIncomingSms, SmsPayloadError } from "../services/smsService.js";
+import { OtpMessage } from "../models/OtpMessage.js";
 import { badRequest, phoneField } from "./phones.js";
 /** Mounted at /sms — Bearer-authenticated webhook for the Android forwarder. */
 export const smsRouter = Router();
@@ -35,6 +36,26 @@ const otpsQuery = z.object({
 /** Mounted at /api/otps — API-key-authenticated lookup. */
 export const otpsRouter = Router();
 otpsRouter.use(requireApiKey());
+const recentQuery = z.object({
+    since: otpsQuery.shape.since,
+    limit: z.coerce.number().int().min(1).max(500).default(300),
+});
+/** GET /api/otps/recent — OTPs of ALL numbers since a time, in one call (one poller can serve many clients). */
+otpsRouter.get("/recent", async (req, res) => {
+    const parsed = recentQuery.safeParse(req.query);
+    if (!parsed.success)
+        return void badRequest(res, parsed.error);
+    try {
+        const q = parsed.data;
+        const docs = await OtpMessage.find({ received_at: { $gte: q.since }, otp: { $ne: null } })
+            .sort({ received_at: -1 }).limit(q.limit).lean();
+        const otps = docs.map((d) => ({ phone: d.recipient, otp: d.otp, sender: d.sender, received_at: d.received_at.toISOString() }));
+        res.json({ success: true, since: q.since.toISOString(), count: otps.length, otps });
+    }
+    catch (err) {
+        res.status(500).json({ success: false, message: err instanceof Error ? err.message : "Could not query OTPs" });
+    }
+});
 otpsRouter.get("/", async (req, res) => {
     const parsed = otpsQuery.safeParse(req.query);
     if (!parsed.success)
