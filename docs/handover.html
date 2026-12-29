@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SMS OTP System: Visual Handover</title>
+<style>
+  @page { size: A4; margin: 14mm 14mm 15mm 14mm; @bottom-center { content: "SMS OTP System · Handover · page " counter(page); font: 9pt -apple-system, "Helvetica Neue", Arial, sans-serif; color: #6b7280; } }
+  @page :first { margin: 0; @bottom-center { content: none; } }
+  * { box-sizing: border-box; }
+  body { font: 10pt/1.42 -apple-system, "Helvetica Neue", Arial, sans-serif; color: #111827; margin: 0; }
+  h1 { font-size: 22pt; margin: 0 0 4mm; letter-spacing: -.3px; }
+  h2 { font-size: 15pt; margin: 0 0 3mm; padding-bottom: 2mm; border-bottom: 2px solid #2563eb; letter-spacing: -.2px; }
+  h3 { break-after: avoid; font-size: 11pt; margin: 4mm 0 1.5mm; color: #1d4ed8; }
+  p { margin: 0 0 3mm; }
+  .page { break-before: page; }
+  .cover { height: 297mm; padding: 28mm 22mm; background: linear-gradient(160deg,#0f172a 0%,#1e3a8a 60%,#2563eb 100%); color: #fff; break-after: page; display: flex; flex-direction: column; justify-content: space-between; }
+  .cover h1 { font-size: 34pt; line-height: 1.1; margin-top: 40mm; border: 0; }
+  .cover .sub { font-size: 14pt; opacity: .9; max-width: 140mm; }
+  .cover .meta { font-size: 10pt; opacity: .85; line-height: 1.8; }
+  .pill { display: inline-block; background: rgba(255,255,255,.16); border-radius: 20px; padding: 1mm 4mm; font-size: 9.5pt; margin-right: 2mm; }
+  table { border-collapse: collapse; width: 100%; margin: 1.5mm 0 3mm; font-size: 9.2pt; break-inside: auto; }
+  th { background: #eff6ff; text-align: left; color: #1e3a8a; }
+  th, td { border: 1px solid #dbe3ef; padding: 1.1mm 2.2mm; vertical-align: top; }
+  tr { break-inside: avoid; }
+  code { font: 8.8pt "SF Mono", Menlo, Consolas, monospace; background: #f1f5f9; padding: .3mm 1.2mm; border-radius: 3px; }
+  pre { font: 8.6pt/1.45 "SF Mono", Menlo, Consolas, monospace; background: #0f172a; color: #e2e8f0; padding: 3mm 4mm; border-radius: 6px; white-space: pre-wrap; word-break: break-word; margin: 2mm 0 4mm; break-inside: avoid; }
+  .note { border-left: 4px solid #f59e0b; background: #fffbeb; padding: 2.5mm 4mm; margin: 3mm 0 4mm; border-radius: 0 6px 6px 0; break-inside: avoid; }
+  .good { border-left-color: #16a34a; background: #f0fdf4; }
+  .bad { border-left-color: #dc2626; background: #fef2f2; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4mm; }
+  .card { border: 1px solid #dbe3ef; border-radius: 8px; padding: 3mm 4mm; background: #fff; break-inside: avoid; }
+  .card b { color: #1e3a8a; }
+  figure { margin: 2mm 0 4mm; break-inside: avoid; }
+  figure img { width: 100%; border: 1px solid #cbd5e1; border-radius: 6px; display: block; }
+  figcaption { font-size: 8.8pt; color: #475569; margin-top: 1.2mm; }
+  figure.phone img { width: 40mm; margin: 0 auto; }
+  svg { width: 100%; height: auto; display: block; margin: 1mm 0 3mm; break-inside: avoid; }
+  svg text { font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; }
+  ul, ol { margin: 0 0 3mm 5mm; padding-left: 4mm; }
+  li { margin-bottom: 1mm; }
+  .toc li { margin-bottom: 1.5mm; list-style: none; font-size: 11pt; }
+  .toc ol { margin: 0; padding: 0; }
+  .num { display: inline-block; width: 7mm; color: #2563eb; font-weight: 700; }
+  .tick li { list-style: none; margin-left: -4mm; }
+  .tick li::before { content: "☐  "; }
+  .small { font-size: 9pt; color: #475569; }
+</style>
+</head>
+<body>
+
+<!-- ===================== COVER ===================== -->
+<section class="cover">
+  <div>
+    <span class="pill">Handover</span><span class="pill">Visual guide</span>
+  </div>
+  <div>
+    <h1>SMS OTP Storage<br>&amp; Retrieval System</h1>
+    <p class="sub">How bank SMS reach the server, how OTPs are stored, how people and programs fetch them, and how to run, deploy and fix it.</p>
+  </div>
+  <div class="meta">
+    Production: <b>https://orderapi.in</b><br>
+    Repository: <b>github.com/1gbtechno2026-cell/sms-otp-system</b> (branch <b>main</b>)<br>
+    Stack: Node 20 · TypeScript · Express · MongoDB · React (Vite)<br>
+    Written: 29 December 2026<br>
+    <span style="opacity:.75">Contains no secrets. Secret values are handed over separately.</span>
+  </div>
+</section>
+
+<!-- ===================== CONTENTS ===================== -->
+<section>
+  <h2>Contents</h2>
+  <div class="toc"><ol>
+    <li><span class="num">1</span> The system at a glance</li>
+    <li><span class="num">2</span> Life of one SMS (ingestion)</li>
+    <li><span class="num">3</span> Getting an OTP (lookup flow)</li>
+    <li><span class="num">4</span> Android forwarder setup</li>
+    <li><span class="num">5</span> Database setup and collections</li>
+    <li><span class="num">6</span> The web UI, screen by screen</li>
+    <li><span class="num">7</span> API endpoints and why each exists</li>
+    <li><span class="num">8</span> Deploying on Hostinger</li>
+    <li><span class="num">9</span> "I can't see my messages": troubleshooting map</li>
+    <li><span class="num">10</span> Operations runbook</li>
+    <li><span class="num">11</span> Security model and design rules</li>
+    <li><span class="num">12</span> Open items and handover checklist</li>
+  </ol></div>
+
+  <h3>One-paragraph summary</h3>
+  <p>An Android phone holds the SIM that receives bank SMS. An SMS-forwarder app on that phone sends every incoming SMS to this server. The server records the raw request, extracts the <b>OTP</b>, <b>card last 4 digits</b> and <b>amount</b>, and stores them in MongoDB. A person opens the web page, enters a <b>phone number and its password</b>, and is shown the OTP that arrives on that phone (once). Programs can do the same through an API, or read the OTPs of all phones in one call. An admin area manages the phone+password accounts, including CSV/Excel import.</p>
+
+  <h3>Where things live</h3>
+  <table>
+    <tr><th style="width:32%">Thing</th><th>Location</th></tr>
+    <tr><td>Source code</td><td>GitHub <code>1gbtechno2026-cell/sms-otp-system</code>, branch <code>main</code></td></tr>
+    <tr><td>Production server</td><td><code>https://orderapi.in</code> (Hostinger Node hosting, LiteSpeed)</td></tr>
+    <tr><td>Web UI</td><td><code>https://orderapi.in/app/</code> · admin at <code>/app/#/admin</code></td></tr>
+    <tr><td>Health check</td><td><code>https://orderapi.in/health</code></td></tr>
+    <tr><td>Database</td><td>MongoDB, database <code>sms-otp</code>; connection string is the server setting <code>MONGO_URI</code></td></tr>
+    <tr><td>Forwarder</td><td>Android phone with the SIM, running an SMS-forwarder app</td></tr>
+    <tr><td>Secrets</td><td>Hostinger hPanel environment variables and the owner's local <code>.env</code>. Never in git</td></tr>
+  </table>
+</section>
+
+<!-- ===================== 1 AT A GLANCE ===================== -->
+<section class="page">
+  <h2>1 · The system at a glance</h2>
+  <p>Everything runs as one Node server. It receives SMS from the phone, serves the web UI, and answers API calls. MongoDB is the only other moving part.</p>
+
+  <svg viewBox="0 0 800 340" role="img" aria-label="Architecture diagram">
+    <defs>
+      <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker>
+    </defs>
+    <!-- top row -->
+    <rect x="10" y="40" width="100" height="60" rx="10" fill="#f1f5f9" stroke="#94a3b8"/>
+    <text x="60" y="66" text-anchor="middle" font-size="14" font-weight="700">Bank</text>
+    <text x="60" y="84" text-anchor="middle" font-size="11" fill="#475569">sends OTP SMS</text>
+
+    <rect x="170" y="40" width="150" height="60" rx="10" fill="#ecfdf5" stroke="#10b981"/>
+    <text x="245" y="64" text-anchor="middle" font-size="14" font-weight="700">Android phone</text>
+    <text x="245" y="82" text-anchor="middle" font-size="11" fill="#475569">SIM + forwarder app</text>
+
+    <rect x="380" y="20" width="200" height="150" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+    <text x="480" y="44" text-anchor="middle" font-size="14" font-weight="700" fill="#1e3a8a">Server (Express)</text>
+    <text x="480" y="62" text-anchor="middle" font-size="10.5" fill="#475569">orderapi.in · dist/index.js</text>
+    <rect x="395" y="74" width="170" height="26" rx="5" fill="#fff" stroke="#bfdbfe"/><text x="480" y="91" text-anchor="middle" font-size="11">1 · write raw log</text>
+    <rect x="395" y="104" width="170" height="26" rx="5" fill="#fff" stroke="#bfdbfe"/><text x="480" y="121" text-anchor="middle" font-size="11">2 · parse OTP / card / amount</text>
+    <rect x="395" y="134" width="170" height="26" rx="5" fill="#fff" stroke="#bfdbfe"/><text x="480" y="151" text-anchor="middle" font-size="11">3 · store + serve UI/API</text>
+
+    <path d="M650 50 v70 a65 18 0 0 0 130 0 v-70 a65 18 0 0 0 -130 0 a65 18 0 0 0 130 0" fill="#fef3c7" stroke="#d97706"/>
+    <text x="715" y="82" text-anchor="middle" font-size="14" font-weight="700">MongoDB</text>
+    <text x="715" y="100" text-anchor="middle" font-size="10" fill="#475569">otp_messages · phones</text>
+    <text x="715" y="113" text-anchor="middle" font-size="10" fill="#475569">accounts · raw logs</text>
+
+    <line x1="110" y1="70" x2="168" y2="70" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
+    <text x="139" y="62" text-anchor="middle" font-size="10" fill="#475569">SMS</text>
+    <line x1="320" y1="70" x2="378" y2="70" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
+    <text x="349" y="58" text-anchor="middle" font-size="10" fill="#475569">POST</text>
+    <line x1="580" y1="95" x2="648" y2="95" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
+
+    <text x="245" y="122" text-anchor="middle" font-size="10" fill="#047857">Bearer token</text>
+    <text x="245" y="136" text-anchor="middle" font-size="10" fill="#047857">/sms/receive</text>
+
+    <!-- consumers -->
+    <text x="10" y="232" font-size="12" font-weight="700" fill="#1e3a8a">WHO USES IT</text>
+    <g font-size="12">
+      <rect x="10" y="250" width="180" height="70" rx="10" fill="#fff" stroke="#2563eb"/>
+      <text x="100" y="272" text-anchor="middle" font-weight="700">Person</text>
+      <text x="100" y="290" text-anchor="middle" font-size="10.5" fill="#475569">Web page /app/</text>
+      <text x="100" y="305" text-anchor="middle" font-size="10.5" fill="#475569">phone + password → OTP</text>
+
+      <rect x="210" y="250" width="180" height="70" rx="10" fill="#fff" stroke="#2563eb"/>
+      <text x="300" y="272" text-anchor="middle" font-weight="700">Script / automation</text>
+      <text x="300" y="290" text-anchor="middle" font-size="10.5" fill="#475569">POST /api/otp-requests</text>
+      <text x="300" y="305" text-anchor="middle" font-size="10.5" fill="#475569">then poll with the token</text>
+
+      <rect x="410" y="250" width="180" height="70" rx="10" fill="#fff" stroke="#2563eb"/>
+      <text x="500" y="272" text-anchor="middle" font-weight="700">Trusted backend</text>
+      <text x="500" y="290" text-anchor="middle" font-size="10.5" fill="#475569">GET /api/otps/recent</text>
+      <text x="500" y="305" text-anchor="middle" font-size="10.5" fill="#475569">uses the API key</text>
+
+      <rect x="610" y="250" width="180" height="70" rx="10" fill="#fff" stroke="#2563eb"/>
+      <text x="700" y="272" text-anchor="middle" font-weight="700">Admin</text>
+      <text x="700" y="290" text-anchor="middle" font-size="10.5" fill="#475569">accounts · CSV/Excel import</text>
+      <text x="700" y="305" text-anchor="middle" font-size="10.5" fill="#475569">message log</text>
+    </g>
+    <line x1="100" y1="250" x2="420" y2="172" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+    <line x1="300" y1="250" x2="460" y2="172" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+    <line x1="500" y1="250" x2="500" y2="172" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+    <line x1="700" y1="250" x2="545" y2="172" stroke="#475569" stroke-width="1.6" marker-end="url(#a)"/>
+  </svg>
+
+  <h3>Why each piece exists</h3>
+  <table>
+    <tr><th style="width:26%">Piece</th><th>Why it is there</th></tr>
+    <tr><td><b>Webhook</b> <code>/sms/receive</code></td><td>The only way SMS get in. Protected by a secret Bearer token so nobody can inject fake OTPs.</td></tr>
+    <tr><td><b>Parser</b></td><td>Turns free text ("990015 is your OTP…") into structured <code>otp</code>, <code>card_last4</code>, <code>amount</code>. One parser per bank plus a generic fallback.</td></tr>
+    <tr><td><b>otp_messages</b></td><td>Permanent record of every SMS received, parsed or not.</td></tr>
+    <tr><td><b>raw_message_logs</b></td><td>Audit trail of every request the forwarder sent. Answers "why didn't my SMS show up?".</td></tr>
+    <tr><td><b>phones</b></td><td>Which numbers (SIMs) are managed and their operator.</td></tr>
+    <tr><td><b>accounts</b></td><td>Phone + password (hashed). Lets one person ask for the OTP of <i>their</i> phone without seeing other phones' OTPs.</td></tr>
+    <tr><td><b>otp_requests</b></td><td>A short-lived "I'm waiting for an OTP on this phone" ticket. Guarantees an OTP goes to <b>one</b> requester only.</td></tr>
+    <tr><td><b>Web UI</b></td><td>Lets non-developers fetch an OTP and lets an admin load hundreds of phones from a spreadsheet.</td></tr>
+  </table>
+</section>
+
+<!-- ===================== 2 INGESTION ===================== -->
+<section class="page">
+  <h2>2 · Life of one SMS (ingestion)</h2>
+  <p>This is what happens from the moment the bank sends an SMS to the moment it is queryable.</p>
+
+  <svg viewBox="0 0 800 400" role="img" aria-label="Ingestion sequence">
+    <defs><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1e3a8a"/></marker></defs>
+    <g font-size="12" font-weight="700" text-anchor="middle">
+      <rect x="20" y="10" width="120" height="34" rx="8" fill="#f1f5f9" stroke="#94a3b8"/><text x="80" y="32">Bank</text>
+      <rect x="200" y="10" width="140" height="34" rx="8" fill="#ecfdf5" stroke="#10b981"/><text x="270" y="32">Phone + forwarder</text>
+      <rect x="400" y="10" width="140" height="34" rx="8" fill="#eff6ff" stroke="#2563eb"/><text x="470" y="32">Server</text>
+      <rect x="640" y="10" width="140" height="34" rx="8" fill="#fef3c7" stroke="#d97706"/><text x="710" y="32">MongoDB</text>
+    </g>
+    <g stroke="#cbd5e1" stroke-dasharray="4 4"><line x1="80" y1="44" x2="80" y2="390"/><line x1="270" y1="44" x2="270" y2="390"/><line x1="470" y1="44" x2="470" y2="390"/><line x1="710" y1="44" x2="710" y2="390"/></g>
+    <g font-size="11" fill="#111827">
+      <line x1="80" y1="80" x2="268" y2="80" stroke="#1e3a8a" stroke-width="1.8" marker-end="url(#b)"/><text x="174" y="72" text-anchor="middle">① OTP SMS arrives on the SIM</text>
+      <line x1="270" y1="120" x2="468" y2="120" stroke="#1e3a8a" stroke-width="1.8" marker-end="url(#b)"/><text x="370" y="104" text-anchor="middle">② POST /sms/receive</text><text x="370" y="116" text-anchor="middle" font-size="10" fill="#475569">Authorization: Bearer token</text>
+      <rect x="480" y="136" width="170" height="24" rx="5" fill="#eff6ff" stroke="#bfdbfe"/><text x="565" y="152" text-anchor="middle">③ token valid? (else 401)</text>
+      <line x1="470" y1="186" x2="708" y2="186" stroke="#1e3a8a" stroke-width="1.8" marker-end="url(#b)"/><text x="590" y="178" text-anchor="middle">④ insert raw_message_logs</text>
+      <rect x="480" y="206" width="190" height="40" rx="5" fill="#eff6ff" stroke="#bfdbfe"/><text x="575" y="222" text-anchor="middle">⑤ read phone from subject,</text><text x="575" y="236" text-anchor="middle">bank from message; parse</text>
+      <line x1="470" y1="272" x2="708" y2="272" stroke="#1e3a8a" stroke-width="1.8" marker-end="url(#b)"/><text x="590" y="264" text-anchor="middle">⑥ insert otp_messages</text>
+      <line x1="470" y1="306" x2="708" y2="306" stroke="#1e3a8a" stroke-width="1.8" marker-end="url(#b)" stroke-dasharray="5 3"/><text x="590" y="298" text-anchor="middle">⑦ update log outcome</text>
+      <line x1="468" y1="346" x2="272" y2="346" stroke="#16a34a" stroke-width="1.8" marker-end="url(#b)"/><text x="370" y="338" text-anchor="middle" fill="#166534">⑧ 200 {success, matched, operator}</text>
+    </g>
+  </svg>
+
+  <h3>What the server extracts</h3>
+  <table>
+    <tr><th>Field</th><th>Where it comes from</th></tr>
+    <tr><td><code>recipient</code> (the phone)</td><td>The number in the forwarder's <b>subject</b> ("You have a new SMS at the number 8796723446")</td></tr>
+    <tr><td><code>sender</code></td><td>The bank id in the <b>message</b>, e.g. <code>ICICIB</code></td></tr>
+    <tr><td><code>otp</code></td><td>Parser, anchored to a keyword. Stored as a <b>string</b>, so <code>059171</code> keeps its zero</td></tr>
+    <tr><td><code>card_last4</code>, <code>amount</code></td><td>Parser (may be empty, e.g. Transcorp SMS have neither)</td></tr>
+    <tr><td><code>parser</code></td><td>Which parser read it: icici, pine-labs, transcorp, rbl, indusind, or generic</td></tr>
+    <tr><td><code>matched</code></td><td>True when the receiving phone is registered in <code>phones</code>. Unregistered phones are still stored</td></tr>
+  </table>
+
+  <div class="note"><b>Nothing is dropped.</b> A request with a valid token is always written to <code>raw_message_logs</code> first. Even if parsing fails (HTTP 400) or the phone isn't registered, you can see exactly what the forwarder sent.</div>
+</section>
+
+<!-- ===================== 3 LOOKUP ===================== -->
+<section class="page">
+  <h2>3 · Getting an OTP (lookup flow)</h2>
+  <p>The person (or script) proves they know the phone's <b>password</b>, then waits for the next OTP SMS on that phone. The OTP is delivered <b>once</b>.</p>
+
+  <svg viewBox="0 0 800 410" role="img" aria-label="Lookup sequence">
+    <defs><marker id="c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1e3a8a"/></marker></defs>
+    <g font-size="12" font-weight="700" text-anchor="middle">
+      <rect x="20" y="10" width="160" height="34" rx="8" fill="#fff" stroke="#2563eb"/><text x="100" y="32">Person / script</text>
+      <rect x="320" y="10" width="160" height="34" rx="8" fill="#eff6ff" stroke="#2563eb"/><text x="400" y="32">Server</text>
+      <rect x="620" y="10" width="160" height="34" rx="8" fill="#fef3c7" stroke="#d97706"/><text x="700" y="32">MongoDB</text>
+    </g>
+    <g stroke="#cbd5e1" stroke-dasharray="4 4"><line x1="100" y1="44" x2="100" y2="400"/><line x1="400" y1="44" x2="400" y2="400"/><line x1="700" y1="44" x2="700" y2="400"/></g>
+    <g font-size="11">
+      <line x1="100" y1="80" x2="398" y2="80" stroke="#1e3a8a" stroke-width="1.8" marker-end="url(#c)"/><text x="250" y="72" text-anchor="middle">① POST /api/otp-requests {phone_no, password}</text>
+      <line x1="400" y1="104" x2="698" y2="104" stroke="#1e3a8a" stroke-width="1.8" marker-end="url(#c)"/><text x="550" y="96" text-anchor="middle">② load account, check hash</text>
+      <line x1="398" y1="134" x2="102" y2="134" stroke="#16a34a" stroke-width="1.8" marker-end="url(#c)"/><text x="250" y="126" text-anchor="middle" fill="#166534">③ 201 {token, expires_at}</text>
+      <rect x="20" y="152" width="320" height="40" rx="6" fill="#fffbeb" stroke="#f59e0b"/><text x="180" y="169" text-anchor="middle">④ Now trigger the OTP at the bank / site.</text><text x="180" y="183" text-anchor="middle">The SMS flows in through the webhook (page 2).</text>
+      <line x1="100" y1="222" x2="398" y2="222" stroke="#1e3a8a" stroke-width="1.8" marker-end="url(#c)"/><text x="250" y="214" text-anchor="middle">⑤ GET /api/otp-requests/:token   (every ~2 s)</text>
+      <line x1="400" y1="246" x2="698" y2="246" stroke="#1e3a8a" stroke-width="1.8" marker-end="url(#c)"/><text x="550" y="238" text-anchor="middle">⑥ find OTP for this phone since start</text>
+      <rect x="420" y="262" width="270" height="40" rx="6" fill="#eff6ff" stroke="#bfdbfe"/><text x="555" y="279" text-anchor="middle">⑦ claim it atomically (unique index):</text><text x="555" y="293" text-anchor="middle">only one requester can win this OTP</text>
+      <line x1="398" y1="330" x2="102" y2="330" stroke="#94a3b8" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#c)"/><text x="250" y="322" text-anchor="middle" fill="#475569">{status:"waiting"} until it arrives</text>
+      <line x1="398" y1="372" x2="102" y2="372" stroke="#16a34a" stroke-width="2" marker-end="url(#c)"/><text x="250" y="364" text-anchor="middle" fill="#166534">⑧ {status:"received", otp:"059171", card_last4, amount}</text>
+    </g>
+  </svg>
+
+  <h3>Outcomes the caller can see</h3>
+  <table>
+    <tr><th style="width:30%">Response</th><th>Meaning</th></tr>
+    <tr><td><code>201</code> with <code>token</code></td><td>Password accepted; start polling</td></tr>
+    <tr><td><code>401</code> Invalid phone or password</td><td>Unknown phone, wrong password or disabled account. <b>Same message for all three</b>, so numbers can't be probed</td></tr>
+    <tr><td><code>429</code></td><td>5 wrong passwords on one phone locks it for 15 minutes; per-IP limits also apply</td></tr>
+    <tr><td><code>waiting</code> / <code>received</code> / <code>expired</code></td><td>Poll states. A lookup expires after <code>OTP_REQUEST_TTL_MINUTES</code> (5)</td></tr>
+    <tr><td><code>received</code> + <code>already_delivered</code></td><td>The OTP was already handed out once; it is never shown twice</td></tr>
+  </table>
+  <div class="note good"><b>Timing tip.</b> Start the lookup just <i>before</i> triggering the OTP. An OTP that arrived up to 30 seconds earlier (<code>OTP_LOOKBACK_SECONDS</code>) is still found. Scripts can pass <code>since</code> to ignore older OTPs.</div>
+</section>
+
+<!-- ===================== 4 FORWARDER ===================== -->
+<section class="page">
+  <h2>4 · Android forwarder setup</h2>
+  <p>Use any SMS-forwarder app that can make an HTTP POST with JSON and a custom header. Configure it on the phone that holds the SIM.</p>
+
+  <table>
+    <tr><th style="width:24%">Setting</th><th>Value</th></tr>
+    <tr><td><b>URL</b></td><td><code>https://orderapi.in/sms/receive</code> (the alias <code>/api/sms/receive</code> also works, same token)</td></tr>
+    <tr><td><b>Method</b></td><td><code>POST</code></td></tr>
+    <tr><td><b>Header</b></td><td><code>Authorization: Bearer &lt;SMS_API_TOKEN&gt;</code> (exact value from the server settings)</td></tr>
+    <tr><td><b>Content-Type</b></td><td><code>application/json</code></td></tr>
+    <tr><td><b>Body</b></td><td><code>{"message":"%t - %s (%c) &lt;br/&gt;Message: %m (%d)","subject":"You have a new SMS at the number %i"}</code></td></tr>
+  </table>
+
+  <div class="grid2">
+    <div class="card"><b>What the placeholders mean</b>
+      <ul>
+        <li><code>%s</code> sender id (e.g. ICICIB)</li>
+        <li><code>%m</code> the SMS text</li>
+        <li><code>%i</code> <b>this phone's own number</b></li>
+        <li><code>%t</code> type (Incoming) · <code>%c</code> SIM slot · <code>%d</code> time</li>
+      </ul>
+    </div>
+    <div class="card"><b>How the server reads it</b>
+      <ul>
+        <li>Receiving phone ← number in <b>subject</b></li>
+        <li>Bank sender ← <b>message</b></li>
+        <li>Also accepted: <code>{"sender","message","recipient"}</code></li>
+        <li>No phone number → stored as <i>unmatched</i></li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>Phone-side checklist</h3>
+  <ul class="tick">
+    <li>SMS permission granted to the forwarder app</li>
+    <li>Battery optimisation disabled for the app (Android otherwise kills it and forwarding silently stops)</li>
+    <li>Mobile data or Wi-Fi stays on</li>
+    <li><code>%i</code> actually contains the number. If the SIM doesn't expose it, set the number manually in the app</li>
+    <li>Token typed with no extra spaces or quotes</li>
+    <li>Send one test SMS and confirm it appears in Admin → Messages</li>
+  </ul>
+
+  <div class="note"><b>Failure map.</b> <code>401</code> = wrong token · <code>503</code> = <code>SMS_API_TOKEN</code> not set on the server (or server down) · <code>400</code> = body not understood (see the raw log) · no log entry at all = the request never arrived or the token was wrong (wrong-token requests are rejected before logging).</div>
+
+  <h3>Test the server without the phone</h3>
+  <pre>curl -X POST https://orderapi.in/sms/receive \
+  -H "Authorization: Bearer $SMS_API_TOKEN" -H "Content-Type: application/json" \
+  -d '{"subject":"You have a new SMS at the number 8796723446",
+       "message":"Incoming - ICICIB (SIM1)&lt;br/&gt;Message: 059171 is the OTP for the transaction of INR 70900.00 on your ICICI Bank Card XX8002."}'</pre>
+</section>
+
+<!-- ===================== 5 DATABASE ===================== -->
+<section class="page">
+  <h2>5 · Database setup and collections</h2>
+  <p>Any MongoDB 5+ works: local, Docker or Atlas. Collections and indexes are created automatically at first start.</p>
+
+  <pre>mongodb://127.0.0.1:27017/sms-otp
+mongodb+srv://&lt;user&gt;:&lt;password&gt;@&lt;cluster&gt;/sms-otp?retryWrites=true&amp;w=majority</pre>
+
+  <div class="note bad"><b>Always include the database name</b> (<code>/sms-otp</code>) in <code>MONGO_URI</code>. Without it MongoDB silently uses a database called <code>test</code>, and the data looks like it vanished because you're viewing a different database. For Atlas, add the server's outbound IP to <i>Network Access</i> and URL-encode special characters in the password.</div>
+
+  <svg viewBox="0 0 800 300" role="img" aria-label="Collections">
+    <g font-size="11">
+      <rect x="10" y="10" width="250" height="130" rx="8" fill="#fff" stroke="#2563eb" stroke-width="1.6"/><rect x="10" y="10" width="250" height="26" rx="8" fill="#2563eb"/><text x="135" y="28" text-anchor="middle" fill="#fff" font-weight="700" font-size="12">otp_messages</text>
+      <text x="20" y="54">sender · recipient · operator</text><text x="20" y="70">message · complete_message</text><text x="20" y="86" font-weight="700">otp (string) · card_last4 · amount</text><text x="20" y="102">parser · matched</text><text x="20" y="118">received_at · raw_hash (opt.)</text><text x="20" y="133" fill="#047857">kept forever (no auto-delete)</text>
+
+      <rect x="275" y="10" width="250" height="130" rx="8" fill="#fff" stroke="#2563eb" stroke-width="1.6"/><rect x="275" y="10" width="250" height="26" rx="8" fill="#2563eb"/><text x="400" y="28" text-anchor="middle" fill="#fff" font-weight="700" font-size="12">raw_message_logs</text>
+      <text x="285" y="54">received_at · path · ip</text><text x="285" y="70">body (exact payload) · headers*</text><text x="285" y="86" font-weight="700">outcome · http_status · error</text><text x="285" y="102">parsed · otp_message_id · duration_ms</text><text x="285" y="118" fill="#475569">*Authorization is never stored</text><text x="285" y="133" fill="#b45309">auto-deletes after 30 days (TTL)</text>
+
+      <rect x="540" y="10" width="250" height="130" rx="8" fill="#fff" stroke="#2563eb" stroke-width="1.6"/><rect x="540" y="10" width="250" height="26" rx="8" fill="#2563eb"/><text x="665" y="28" text-anchor="middle" fill="#fff" font-weight="700" font-size="12">phones</text>
+      <text x="550" y="54" font-weight="700">phone (unique, 10 digits)</text><text x="550" y="70">operator (UPPERCASE)</text><text x="550" y="86">label · isActive</text><text x="550" y="102" fill="#475569">Which SIMs we manage; used to set</text><text x="550" y="116" fill="#475569"><tspan>matched=true</tspan> on incoming SMS</text>
+
+      <rect x="10" y="160" width="250" height="130" rx="8" fill="#fff" stroke="#7c3aed" stroke-width="1.6"/><rect x="10" y="160" width="250" height="26" rx="8" fill="#7c3aed"/><text x="135" y="178" text-anchor="middle" fill="#fff" font-weight="700" font-size="12">accounts</text>
+      <text x="20" y="204" font-weight="700">phone (unique)</text><text x="20" y="220">passwordHash (scrypt, salted)</text><text x="20" y="236">isActive · lastUsedAt</text><text x="20" y="254" fill="#475569">Password can be checked,</text><text x="20" y="268" fill="#475569">never read back.</text>
+
+      <rect x="275" y="160" width="250" height="130" rx="8" fill="#fff" stroke="#7c3aed" stroke-width="1.6"/><rect x="275" y="160" width="250" height="26" rx="8" fill="#7c3aed"/><text x="400" y="178" text-anchor="middle" fill="#fff" font-weight="700" font-size="12">otp_requests</text>
+      <text x="285" y="204">tokenHash (token never stored)</text><text x="285" y="220">phone · status · expires</text><text x="285" y="236" font-weight="700">otp_message_id (unique index)</text><text x="285" y="254" fill="#475569">Unique index = an OTP can be</text><text x="285" y="268" fill="#475569">claimed by only one request.</text><text x="285" y="283" fill="#b45309">auto-deletes after 7 days (TTL)</text>
+
+      <rect x="540" y="160" width="250" height="130" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-dasharray="5 4"/>
+      <text x="665" y="186" text-anchor="middle" font-weight="700" font-size="12" fill="#334155">How they relate</text>
+      <text x="552" y="208">raw_message_logs → otp_messages</text><text x="552" y="224" fill="#475569">(one log row per SMS request)</text>
+      <text x="552" y="244">otp_messages.recipient = phones.phone</text><text x="552" y="260">accounts.phone = phones.phone</text>
+      <text x="552" y="278">otp_requests → otp_messages (claim)</text>
+    </g>
+  </svg>
+  <p class="small">Inspect data with MongoDB Compass using the same connection string: database <code>sms-otp</code> → <code>otp_messages</code>, sorted by <code>received_at</code> descending.</p>
+
+  <h3>Server settings (environment variables)</h3>
+  <table>
+    <tr><th style="width:27%">Name</th><th style="width:20%">Default</th><th>Purpose</th></tr>
+    <tr><td><code>MONGO_URI</code></td><td>local</td><td>Database connection (include the db name)</td></tr>
+    <tr><td><code>SMS_API_TOKEN</code></td><td>none</td><td>Bearer token the forwarder sends. Unset → webhook 503</td></tr>
+    <tr><td><code>API_KEY</code></td><td>none</td><td><code>x-api-key</code> for scripts. Unset → <code>/api/*</code> 503</td></tr>
+    <tr><td><code>ADMIN_PASSWORD</code></td><td>none</td><td>Admin login. Unset → admin login 503</td></tr>
+    <tr><td><code>SESSION_SECRET</code></td><td>random per boot</td><td>Signs admin cookie. Set it, or admins are logged out on each restart</td></tr>
+    <tr><td><code>PORT</code></td><td>4000</td><td>Host provides it on Hostinger. Don't set it there</td></tr>
+    <tr><td><code>RAW_LOG_TTL_DAYS</code></td><td>30</td><td>Raw log retention (0 = forever)</td></tr>
+    <tr><td><code>OTP_LOOKBACK_SECONDS</code> · <code>OTP_REQUEST_TTL_MINUTES</code></td><td>30 · 5</td><td>Lookup timing</td></tr>
+    <tr><td><code>OTP_REQUEST_IP_LIMIT</code> · <code>ADMIN_LOGIN_IP_LIMIT</code></td><td>30 · 10</td><td>Rate limits per IP</td></tr>
+    <tr><td><code>WEBHOOK_DEDUPE</code></td><td>false</td><td>true = drop byte-identical retries</td></tr>
+  </table>
+</section>
+
+<!-- ===================== 6 UI ===================== -->
+<section class="page">
+  <h2>6 · The web UI, screen by screen</h2>
+  <p>Served by the same server at <code>https://orderapi.in/app/</code>. Screenshots below are taken from the automated browser tests using throwaway test data.</p>
+
+  <h3>Get OTP (public)</h3>
+  <div class="grid2">
+    <figure><img src="img/01-get-otp.png" alt=""><figcaption><b>1.</b> Enter the phone number and its password.</figcaption></figure>
+    <figure><img src="img/10-waiting.png" alt=""><figcaption><b>2.</b> The page waits for the next OTP SMS on that phone.</figcaption></figure>
+  </div>
+  <div class="grid2">
+    <figure><img src="img/11-otp-shown.png" alt=""><figcaption><b>3.</b> The OTP is shown once, with card, amount and sender. Leaving the page won't show it again.</figcaption></figure>
+    <figure><img src="img/12-locked.png" alt=""><figcaption><b>Lockout:</b> 5 wrong passwords block that phone for 15 minutes.</figcaption></figure>
+  </div>
+  <h3>On a phone screen</h3>
+  <div style="display:grid;grid-template-columns:44mm 1fr;gap:6mm;align-items:center">
+    <figure class="phone" style="margin:0"><img src="img/14-mobile-get-otp.png" alt=""></figure>
+    <p class="small">The UI is responsive: the Get OTP page and the admin tables work on a phone-sized screen, so an OTP can be fetched straight from a phone browser.</p>
+  </div>
+</section>
+
+<section class="page">
+  <h3 style="margin-top:0">Admin area (sign in with ADMIN_PASSWORD)</h3>
+  <div class="grid2">
+    <figure><img src="img/02-admin-login.png" alt=""><figcaption>Admin login at <code>/app/#/admin</code>.</figcaption></figure>
+    <figure><img src="img/06-selected.png" alt=""><figcaption>Accounts table: search, add, edit, disable, delete, bulk delete.</figcaption></figure>
+  </div>
+
+  <h3>Import phones + passwords from CSV or Excel</h3>
+  <figure><img src="img/07-import-preview.png" alt=""><figcaption>Preview before saving: valid rows listed, bad rows skipped with their <b>file row number</b> and the reason. Passwords are masked.</figcaption></figure>
+  <div class="grid2">
+    <div class="card"><b>File format</b>
+<pre style="margin-top:2mm">phone_no,password,operator,label
+8796723446,s3cret,JIO,Card phone 1
+9876543210,hunter2,AIRTEL,</pre>
+      <span class="small">Required: <code>phone_no</code>, <code>password</code>. Optional: <code>operator</code> (default UNKNOWN), <code>label</code>. A template can be downloaded in the dialog.</span>
+    </div>
+    <div class="card"><b>Rules</b>
+      <ul>
+        <li>Phone must be 10 digits (<code>+91</code>/spaces are cleaned)</li>
+        <li>Password can't be empty; spaces are kept, never trimmed</li>
+        <li>Duplicate phones in one file are flagged</li>
+        <li>Existing phones are <b>updated</b></li>
+        <li>In Excel, format the password column as <b>Text</b> or <code>007</code> becomes <code>7</code></li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>Messages (raw webhook log)</h3>
+  <figure><img src="img/13-messages.png" alt=""><figcaption>Everything the forwarder sent, newest first. <code>bad_payload</code> = body not understood; <code>unmatched_phone</code> = phone not registered; <code>stored</code> = saved. "Raw" shows the exact body received.</figcaption></figure>
+</section>
+
+
+<!-- ===================== 7 API ===================== -->
+<section class="page">
+  <h2>7 · API endpoints and why each exists</h2>
+  <p>Auth types: <b>none</b> · <b>Bearer</b> = <code>Authorization: Bearer &lt;SMS_API_TOKEN&gt;</code> · <b>API key</b> = <code>x-api-key: &lt;API_KEY&gt;</code> · <b>Admin</b> = admin session cookie <i>or</i> API key · <b>Phone+password</b> = the credential is in the request. If a secret isn't configured on the server, its endpoints return 503.</p>
+
+  <table>
+    <tr><th style="width:36%">Endpoint</th><th style="width:15%">Auth</th><th>Purpose / why</th></tr>
+    <tr><td><code>GET /health</code></td><td>none</td><td>Uptime check; confirms a deploy is live</td></tr>
+    <tr><td><code>POST /sms/receive</code><br><code>POST /api/sms/receive</code></td><td>Bearer</td><td>Forwarder webhook: log raw, parse, store. Two paths, same handler</td></tr>
+    <tr><td><code>POST /api/phones</code></td><td>API key</td><td>Register/re-activate a phone <code>{phone, operator, label?}</code> (idempotent)</td></tr>
+    <tr><td><code>GET /api/phones</code></td><td>API key</td><td>List phones</td></tr>
+    <tr><td><code>DELETE /api/phones/:phone</code></td><td>API key</td><td>Soft delete</td></tr>
+    <tr><td><code>GET /api/otps?phone=&since=</code></td><td>API key</td><td>OTPs of <b>one</b> phone since a time (optional operator, limit ≤100, onlyWithOtp)</td></tr>
+    <tr><td><code>GET /api/otps/recent?since=</code></td><td>API key</td><td>OTPs of <b>all</b> phones since a time, newest first (limit ≤500). One poller serves many clients. Doesn't mark OTPs delivered</td></tr>
+    <tr><td><code>POST /api/otp-requests</code></td><td>Phone+password</td><td>Start a lookup; returns a token. Public page and automation use this</td></tr>
+    <tr><td><code>GET /api/otp-requests/:token</code></td><td>token</td><td>Poll: waiting / received (OTP once) / expired</td></tr>
+    <tr><td><code>POST /api/admin/login</code><br><code>POST /api/admin/logout</code><br><code>GET /api/admin/me</code></td><td>admin password</td><td>Admin session (HttpOnly, SameSite=Strict cookie)</td></tr>
+    <tr><td><code>GET /api/accounts</code></td><td>Admin</td><td>List/search accounts (never returns passwords)</td></tr>
+    <tr><td><code>POST /api/accounts</code><br><code>PUT /api/accounts/:phone</code></td><td>Admin</td><td>Create / edit (password, operator, label, active)</td></tr>
+    <tr><td><code>DELETE /api/accounts/:phone</code><br><code>POST /api/accounts/bulk-delete</code></td><td>Admin</td><td>Delete one / many (also deactivates the phone)</td></tr>
+    <tr><td><code>POST /api/accounts/import</code></td><td>Admin</td><td>Import ≤500 rows per request, with dry-run</td></tr>
+    <tr><td><code>GET /api/logs</code></td><td>Admin</td><td>Raw message log; filters since, before, phone, outcome, limit ≤200</td></tr>
+  </table>
+
+  <h3>Three ways to receive an OTP</h3>
+  <div class="grid3">
+    <div class="card"><b>Person</b><br><span class="small">Open <code>/app/</code>, enter phone + password, trigger the OTP, read it from the page.</span></div>
+    <div class="card"><b>Script, one phone</b><br><span class="small"><code>POST /api/otp-requests</code> just before triggering the OTP, then poll <code>GET /api/otp-requests/:token</code> every 2 s.</span></div>
+    <div class="card"><b>Backend, many phones</b><br><span class="small"><code>GET /api/otps/recent?since=…</code> with the API key; filter by phone yourself.</span></div>
+  </div>
+  <pre>curl -X POST https://orderapi.in/api/otp-requests -H "Content-Type: application/json" \
+  -d '{"phone_no":"8796723446","password":"&lt;password&gt;"}'
+# → {"success":true,"token":"…","expires_at":"…","poll_after_ms":2000}
+curl https://orderapi.in/api/otp-requests/&lt;token&gt;
+# → {"status":"waiting"}  …then  {"status":"received","otp":"059171","card_last4":"8002", …}</pre>
+</section>
+
+<!-- ===================== 8 DEPLOY ===================== -->
+<section class="page">
+  <h2>8 · Deploying on Hostinger</h2>
+  <p>Hostinger runs Node through LiteSpeed. It loads the entry file with <code>require()</code>, which breaks if any file uses top-level <code>await</code>, so the compiled <code>dist/index.js</code> is the entry. Both <code>dist/</code> and <code>web/dist/</code> are committed, so the host never needs to build.</p>
+
+  <svg viewBox="0 0 800 130" role="img" aria-label="Release flow">
+    <defs><marker id="d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker></defs>
+    <g font-size="11.5" text-anchor="middle" font-weight="700">
+      <rect x="5" y="30" width="140" height="64" rx="10" fill="#eff6ff" stroke="#2563eb"/><text x="75" y="57">npm run test:all</text><text x="75" y="75" font-weight="400" font-size="10" fill="#475569">must pass</text>
+      <rect x="170" y="30" width="140" height="64" rx="10" fill="#eff6ff" stroke="#2563eb"/><text x="240" y="57">npm run build:all</text><text x="240" y="75" font-weight="400" font-size="10" fill="#475569">dist/ + web/dist/</text>
+      <rect x="335" y="30" width="140" height="64" rx="10" fill="#eff6ff" stroke="#2563eb"/><text x="405" y="57">git commit + push</text><text x="405" y="75" font-weight="400" font-size="10" fill="#475569">branch main</text>
+      <rect x="500" y="30" width="140" height="64" rx="10" fill="#fef3c7" stroke="#d97706"/><text x="570" y="57">hPanel: redeploy</text><text x="570" y="75" font-weight="400" font-size="10" fill="#475569">pull main + restart</text>
+      <rect x="665" y="30" width="130" height="64" rx="10" fill="#ecfdf5" stroke="#10b981"/><text x="730" y="57">Verify</text><text x="730" y="75" font-weight="400" font-size="10" fill="#475569">health · /app/ · 401</text>
+    </g>
+    <g stroke="#475569" stroke-width="2" marker-end="url(#d)"><line x1="145" y1="62" x2="168" y2="62"/><line x1="310" y1="62" x2="333" y2="62"/><line x1="475" y1="62" x2="498" y2="62"/><line x1="640" y1="62" x2="663" y2="62"/></g>
+  </svg>
+
+  <h3>hPanel settings (Websites → orderapi.in → Node.js)</h3>
+  <table>
+    <tr><th style="width:28%">Setting</th><th>Value</th></tr>
+    <tr><td>Branch</td><td><code>main</code></td></tr>
+    <tr><td>Entry file</td><td><b><code>dist/index.js</code></b> (NOT <code>src/index.ts</code>)</td></tr>
+    <tr><td>Environment variables</td><td><code>MONGO_URI</code>, <code>SMS_API_TOKEN</code>, <code>API_KEY</code>, <code>ADMIN_PASSWORD</code>, <code>SESSION_SECRET</code>. Do not set <code>PORT</code></td></tr>
+    <tr><td>Build command</td><td>None needed (compiled output is committed)</td></tr>
+  </table>
+
+  <h3>Verify after every deploy</h3>
+  <table>
+    <tr><th style="width:44%">Check</th><th>Expected</th></tr>
+    <tr><td><code>GET https://orderapi.in/health</code></td><td><code>{"ok":true}</code></td></tr>
+    <tr><td>Open <code>https://orderapi.in/app/</code></td><td>The Get OTP page loads</td></tr>
+    <tr><td><code>POST /sms/receive</code> with a <b>wrong</b> token</td><td>JSON <code>401</code> (proves the new code is live)</td></tr>
+    <tr><td><code>POST /sms/receive</code> with the right token and a test body</td><td><code>200</code>, and the row appears in Admin → Messages</td></tr>
+    <tr><td>Admin login at <code>/app/#/admin</code></td><td>Succeeds with <code>ADMIN_PASSWORD</code></td></tr>
+  </table>
+  <div class="note bad"><b>Site returns 503?</b> Almost always (1) the entry file is still <code>src/index.ts</code>, or (2) a required environment variable is missing. Check the app log in hPanel. A <code>ERR_REQUIRE_ASYNC_MODULE</code> line means top-level <code>await</code> was added to the code. <code>src/tests/hostinger.test.ts</code> guards against it.</div>
+  <div class="note"><b>Current status (29 Dec 2026):</b> GitHub <code>main</code> contains everything described here. Production may still run an older build until it is redeployed with the steps above.</div>
+</section>
+
+<!-- ===================== 9 TROUBLESHOOTING ===================== -->
+<section class="page">
+  <h2>9 · "I can't see my messages": troubleshooting map</h2>
+  <p>Work top to bottom. The <b>raw log</b> (Admin → Messages) is the key tool: if an entry exists, the request reached the server.</p>
+
+  <svg viewBox="0 0 800 560" role="img" aria-label="Troubleshooting flowchart">
+    <defs><marker id="e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker></defs>
+    <g font-size="11.5" text-anchor="middle">
+      <rect x="270" y="8" width="260" height="40" rx="8" fill="#eff6ff" stroke="#2563eb"/><text x="400" y="33" font-weight="700">/health returns {"ok":true}?</text>
+      <rect x="590" y="8" width="205" height="52" rx="8" fill="#fef2f2" stroke="#dc2626"/><text x="692" y="28" font-weight="700">NO → server down</text><text x="692" y="44" font-size="10">entry = dist/index.js? env vars set?</text>
+
+      <rect x="270" y="88" width="260" height="40" rx="8" fill="#eff6ff" stroke="#2563eb"/><text x="400" y="113" font-weight="700">Entry in Admin → Messages?</text>
+      <rect x="10" y="80" width="230" height="130" rx="8" fill="#fef2f2" stroke="#dc2626"/>
+      <text x="125" y="100" font-weight="700">NO → never arrived</text>
+      <text x="125" y="120" font-size="10.5">• URL is /sms/receive (https)</text>
+      <text x="125" y="136" font-size="10.5">• Header: Authorization: Bearer …</text>
+      <text x="125" y="152" font-size="10.5">• Token equals server SMS_API_TOKEN</text>
+      <text x="125" y="168" font-size="10.5">• App has SMS permission + battery</text>
+      <text x="125" y="184" font-size="10.5">  optimisation off, internet on</text>
+      <text x="125" y="200" font-size="10.5">• Wrong-token requests aren't logged</text>
+
+      <rect x="270" y="168" width="260" height="40" rx="8" fill="#eff6ff" stroke="#2563eb"/><text x="400" y="193" font-weight="700">What is the outcome?</text>
+
+      <rect x="10" y="250" width="185" height="110" rx="8" fill="#fffbeb" stroke="#f59e0b"/>
+      <text x="102" y="270" font-weight="700">bad_payload</text><text x="102" y="288" font-size="10.5">Body not understood.</text><text x="102" y="304" font-size="10.5">Click “Raw”, compare with the</text><text x="102" y="320" font-size="10.5">body template (section 4).</text><text x="102" y="336" font-size="10.5">Check %i / %m placeholders.</text>
+
+      <rect x="210" y="250" width="185" height="110" rx="8" fill="#fffbeb" stroke="#f59e0b"/>
+      <text x="302" y="270" font-weight="700">unmatched_phone</text><text x="302" y="288" font-size="10.5">Stored, but phone isn't</text><text x="302" y="304" font-size="10.5">registered (or number blank).</text><text x="302" y="320" font-size="10.5">Add it in Accounts / import,</text><text x="302" y="336" font-size="10.5">fix %i in the subject.</text>
+
+      <rect x="410" y="250" width="185" height="110" rx="8" fill="#fffbeb" stroke="#f59e0b"/>
+      <text x="502" y="270" font-weight="700">stored, OTP? = no</text><text x="502" y="288" font-size="10.5">SMS format not recognised.</text><text x="502" y="304" font-size="10.5">Add the sample to parser</text><text x="502" y="320" font-size="10.5">tests, add/adjust a parser</text><text x="502" y="336" font-size="10.5">(README section 10).</text>
+
+      <rect x="610" y="250" width="185" height="110" rx="8" fill="#f0fdf4" stroke="#16a34a"/>
+      <text x="702" y="270" font-weight="700">stored, OTP? = yes</text><text x="702" y="288" font-size="10.5">It IS saved. You're looking</text><text x="702" y="304" font-size="10.5">in the wrong place: check</text><text x="702" y="320" font-size="10.5">MONGO_URI has /sms-otp, and</text><text x="702" y="336" font-size="10.5">Compass uses the same cluster.</text>
+
+      <rect x="150" y="400" width="500" height="40" rx="8" fill="#eff6ff" stroke="#2563eb"/><text x="400" y="425" font-weight="700">Lookup stays “waiting” though the SMS is stored?</text>
+      <rect x="10" y="460" width="780" height="90" rx="8" fill="#f8fafc" stroke="#94a3b8"/>
+      <text x="400" y="482" font-weight="700">Check</text>
+      <text x="400" y="502" font-size="10.5">• The SMS went to a different phone number than the one you entered</text>
+      <text x="400" y="518" font-size="10.5">• It arrived more than 30 s BEFORE the lookup began (pass "since", or start the lookup first)</text>
+      <text x="400" y="534" font-size="10.5">• That OTP was already delivered to an earlier lookup (each OTP is shown once)</text>
+    </g>
+    <g stroke="#475569" stroke-width="1.8" marker-end="url(#e)">
+      <line x1="530" y1="28" x2="588" y2="28"/><line x1="400" y1="48" x2="400" y2="86"/>
+      <line x1="270" y1="108" x2="242" y2="108"/><line x1="400" y1="128" x2="400" y2="166"/>
+      <line x1="340" y1="208" x2="102" y2="248"/><line x1="370" y1="208" x2="302" y2="248"/><line x1="430" y1="208" x2="502" y2="248"/><line x1="460" y1="208" x2="702" y2="248"/>
+      <line x1="400" y1="362" x2="400" y2="398"/><line x1="400" y1="442" x2="400" y2="458"/>
+    </g>
+    <text x="256" y="102" font-size="10" fill="#dc2626">no</text><text x="408" y="150" font-size="10" fill="#16a34a">yes</text><text x="408" y="76" font-size="10" fill="#16a34a">yes</text>
+  </svg>
+
+  <h3>Quick symptom table</h3>
+  <table>
+    <tr><th style="width:38%">Symptom</th><th>Cause / fix</th></tr>
+    <tr><td>Webhook <code>503</code> "SMS webhook disabled"</td><td><code>SMS_API_TOKEN</code> not set on the server</td></tr>
+    <tr><td>Webhook <code>401</code></td><td>Token mismatch (check for spaces or quotes)</td></tr>
+    <tr><td><code>/api/*</code> <code>503</code> · admin login <code>503</code></td><td><code>API_KEY</code> / <code>ADMIN_PASSWORD</code> unset</td></tr>
+    <tr><td>"Invalid phone or password" for a valid account</td><td>Account disabled, or password differs in spacing/case (passwords are exact)</td></tr>
+    <tr><td><code>429</code></td><td>Locked (5 wrong passwords = 15 min) or per-IP rate limit; wait</td></tr>
+    <tr><td>Excel import lost a leading zero</td><td>Format the password column as Text before saving</td></tr>
+  </table>
+</section>
+
+<!-- ===================== 10 OPS ===================== -->
+<section class="page">
+  <h2>10 · Operations runbook</h2>
+
+  <div class="grid2">
+    <div class="card"><b>Add or change accounts</b><br><span class="small">Admin → Accounts → Add / Edit, or Import CSV/Excel. Resetting a password = edit the account (old passwords can't be recovered).</span></div>
+    <div class="card"><b>Rotate the forwarder token</b>
+      <ol class="small" style="margin-top:1mm"><li>Set a new <code>SMS_API_TOKEN</code> in hPanel</li><li>Redeploy / restart</li><li>Update the Bearer value in the forwarder app</li><li>Send a test SMS; confirm it in Messages</li></ol></div>
+    <div class="card"><b>Support a new bank's SMS</b><br><span class="small">Add the real SMS to <code>src/scripts/otpParseTest.ts</code> with the expected otp/last4/amount. If it passes via <i>generic</i>, done. Otherwise copy <code>parsers/banks/transcorp.ts</code>, register it in <code>banks/index.ts</code>. Then test, build, push, redeploy.</span></div>
+    <div class="card"><b>Look at the data</b><br><span class="small">MongoDB Compass with the production <code>MONGO_URI</code>. Collections: otp_messages, raw_message_logs, phones, accounts, otp_requests.</span></div>
+  </div>
+
+  <h3>Data retention</h3>
+  <table>
+    <tr><th style="width:30%">Collection</th><th>Retention</th></tr>
+    <tr><td><code>raw_message_logs</code></td><td>Auto-deleted after <code>RAW_LOG_TTL_DAYS</code> (30). Raw bodies contain OTPs, so keep this short</td></tr>
+    <tr><td><code>otp_requests</code></td><td>Auto-deleted after 7 days</td></tr>
+    <tr><td><code>otp_messages</code></td><td><b>Never auto-deleted.</b> Archive or prune it if it grows large</td></tr>
+    <tr><td><code>phones</code>, <code>accounts</code></td><td>Kept until deleted by an admin</td></tr>
+  </table>
+
+  <h3>Develop and test locally</h3>
+  <pre>cp .env.example .env     # fill in secrets
+npm install
+npm run dev              # http://localhost:4000  (UI at /app/)
+npm run web:dev          # UI hot-reload at :5173
+npm run test:all         # typecheck + builds + parser + API + hostinger guard + Chrome e2e</pre>
+  <ul>
+    <li>Backend tests need MongoDB (<code>TEST_MONGO_URI</code>; they use throwaway databases). Whole suite fails with <code>ECONNREFUSED</code> = MongoDB isn't running.</li>
+    <li>End-to-end tests need Google Chrome installed.</li>
+    <li>Tests that boot a real server also load your <code>.env</code>, so "secret unset" tests must blank every related variable explicitly.</li>
+    <li>After any code change run <code>npm run build:all</code> and <b>commit <code>dist/</code> and <code>web/dist/</code></b>.</li>
+  </ul>
+  <p class="small">Last verified run: 96 backend tests, 22 real-Chrome UI tests, plus parser and payload tests, all passing.</p>
+</section>
+
+<!-- ===================== 11 SECURITY ===================== -->
+<section class="page">
+  <h2>11 · Security model and design rules</h2>
+
+  <h3>Who can do what</h3>
+  <table>
+    <tr><th style="width:26%">Credential</th><th style="width:30%">Held by</th><th>Grants</th></tr>
+    <tr><td><code>SMS_API_TOKEN</code></td><td>The forwarder app</td><td>Send SMS into the system (nothing else)</td></tr>
+    <tr><td>Phone + password</td><td>The person who needs that phone's OTP</td><td>Fetch the OTP of <b>that phone only</b>, once</td></tr>
+    <tr><td><code>API_KEY</code></td><td>Trusted backends and admins</td><td>Everything under <code>/api/*</code>, including OTPs of <b>all</b> phones (<code>/recent</code>). Treat like a master key</td></tr>
+    <tr><td><code>ADMIN_PASSWORD</code></td><td>Admins</td><td>Admin UI: accounts, import, message log</td></tr>
+    <tr><td><code>SESSION_SECRET</code></td><td>Server only</td><td>Signs admin cookies; changing it logs all admins out</td></tr>
+  </table>
+
+  <h3>Rules to keep (each exists for a reason)</h3>
+  <div class="grid2">
+    <div class="card"><b>OTP is always a string</b><br><span class="small">Leading zeros (<code>059171</code>) must survive parser → database → JSON.</span></div>
+    <div class="card"><b>Keyword-anchored parsing only</b><br><span class="small">Never add a "first 6 digits" fallback: it would return order numbers or amounts as OTPs.</span></div>
+    <div class="card"><b>Never log secrets</b><br><span class="small">No OTPs, tokens, API key or passwords in logs. The raw log never stores the Authorization header.</span></div>
+    <div class="card"><b>Passwords</b><br><span class="small">Stored as salted scrypt hashes, never trimmed, never returned by any API.</span></div>
+    <div class="card"><b>No account enumeration</b><br><span class="small">Wrong phone and wrong password return the identical 401.</span></div>
+    <div class="card"><b>One OTP, one requester</b><br><span class="small">Enforced by a unique database index, even if several lookups race.</span></div>
+    <div class="card"><b>No top-level <code>await</code></b><br><span class="small">Breaks Hostinger's loader (503). A test fails if one is added.</span></div>
+    <div class="card"><b>Commit <code>dist/</code>, never <code>.env</code></b><br><span class="small">The host doesn't build. <code>.env</code> is git-ignored and holds real secrets.</span></div>
+  </div>
+
+  <h3>Secrets: if one is lost or leaked</h3>
+  <table>
+    <tr><th style="width:28%">Secret</th><th>Action</th></tr>
+    <tr><td><code>SMS_API_TOKEN</code></td><td>Generate new → set in hPanel and in the forwarder app → redeploy</td></tr>
+    <tr><td><code>API_KEY</code></td><td>Rotate in hPanel, then update every script that uses it</td></tr>
+    <tr><td><code>ADMIN_PASSWORD</code></td><td>Change in hPanel (sessions persist until <code>SESSION_SECRET</code> changes)</td></tr>
+    <tr><td><code>SESSION_SECRET</code></td><td>Change it to sign every admin out</td></tr>
+    <tr><td><code>MONGO_URI</code></td><td>Rotate the database user's password, update hPanel</td></tr>
+  </table>
+  <p class="small">Generate a strong value: <code>node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"</code>. Use a different value for each secret.</p>
+</section>
+
+<!-- ===================== 12 OPEN ITEMS ===================== -->
+<section class="page">
+  <h2>12 · Open items and handover checklist</h2>
+
+  <h3>Open items at handover</h3>
+  <table>
+    <tr><th style="width:5%">#</th><th>Item</th></tr>
+    <tr><td>1</td><td><b>Redeploy production.</b> <code>orderapi.in</code> may run an older build than GitHub <code>main</code>. Follow section 8 and run all its checks (entry file <code>dist/index.js</code>; add <code>ADMIN_PASSWORD</code> and <code>SESSION_SECRET</code>).</td></tr>
+    <tr><td>2</td><td><b>"No messages visible" was reported earlier and never confirmed fixed.</b> After redeploying, send a real SMS and walk the troubleshooting map (section 9). The raw log will say whether the request arrives.</td></tr>
+    <tr><td>3</td><td><b><code>/api/otps/recent</code> exposes every phone's OTPs to the API key holder.</b> Keep the key private; give it only to trusted backends.</td></tr>
+    <tr><td>4</td><td><b>Rate limits are in memory:</b> they reset on restart and are per process. Fine for one instance; use a shared store if the app is ever scaled to several instances.</td></tr>
+    <tr><td>5</td><td><b>Password hashing costs ~35 ms each</b> (scrypt). Imports are therefore batched at 100 per request. Expect large files to take a few seconds.</td></tr>
+    <tr><td>6</td><td>Housekeeping: the GitHub branch <code>transcorp</code> is fully merged and can be deleted. Loose files in the project root (<code>OtpMessage.ts</code>, <code>index.ts</code>, <code>otpCard.ts</code>, <code>otpParse.ts</code>, <code>otpParseTest.ts</code>, <code>sms.ts</code>, <code>smsOtp.ts</code>) are not part of this project and are not deployed; safe to delete.</td></tr>
+  </table>
+
+  <h3>Handover checklist</h3>
+  <ul class="tick">
+    <li>Access to the GitHub repository</li>
+    <li>Access to Hostinger hPanel for <code>orderapi.in</code> (entry file, env vars, redeploy)</li>
+    <li>Access to the MongoDB deployment and its connection string</li>
+    <li>The four secrets received through a secure channel (<code>SMS_API_TOKEN</code>, <code>API_KEY</code>, <code>ADMIN_PASSWORD</code>, <code>SESSION_SECRET</code>)</li>
+    <li>Access to the Android phone / forwarder app configuration</li>
+    <li>Ran <code>npm run test:all</code> locally and it passed</li>
+    <li>Redeployed and all checks in section 8 passed</li>
+    <li>Sent a real SMS and saw it in Admin → Messages</li>
+    <li>Fetched an OTP through the web page with a test account</li>
+    <li>Decided what to do about each open item above</li>
+  </ul>
+
+  <h3>Where to read more</h3>
+  <p><code>README.md</code> in the repository: full setup and endpoint reference. <code>HANDOVER.md</code>: this document in text form. Source code map: <code>src/</code> (server), <code>web/</code> (UI), <code>dist/</code> (compiled server that Hostinger runs).</p>
+</section>
+
+</body>
+</html>
