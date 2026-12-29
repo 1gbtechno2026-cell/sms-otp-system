@@ -89,7 +89,7 @@ describe("health + auth gates", () => {
   });
   it("returns 503 when secrets are unset", async () => {
     const p = 4098;
-    const s = await startServer(p, { SMS_API_TOKEN: "", API_KEY: "" });
+    const s = await startServer(p, { SMS_API_TOKEN: "", API_KEY: "", ADMIN_PASSWORD: "" });
     try {
       const b = `http://127.0.0.1:${p}`;
       const w = await api("/sms/receive", { method: "POST", headers: { authorization: "Bearer x" } }, b);
@@ -259,6 +259,40 @@ describe("GET /api/otps", () => {
   it("only returns the requested phone's rows", async () => {
     const j = await otps(`phone=${PHONE}&since=${since0}`);
     assert.ok(j.otps.every((o: any) => o.sender !== "BANK"));
+  });
+});
+
+describe("GET /api/otps/recent", () => {
+  let since0 = "";
+  before(async () => {
+    await new Promise((r) => setTimeout(r, 15));
+    since0 = new Date().toISOString();
+    await new Promise((r) => setTimeout(r, 15));
+    const send = (num: string, m: string) => hook(wrapped(num, "BANK", m));
+    await send("9333333331", ICICI);
+    await send("9333333332", PINE);
+    await send("9333333332", "Your order 1234567890 will be delivered today");
+  });
+
+  it("requires the API key", async () => {
+    assert.equal((await api(`/api/otps/recent?since=${since0}`)).status, 401);
+  });
+  it("validates params (400)", async () => {
+    for (const qs of ["", "since=yesterday", `since=${since0}&limit=0`, `since=${since0}&limit=501`])
+      assert.equal((await api(`/api/otps/recent?${qs}`, { headers: withKey() })).status, 400, qs);
+  });
+  it("returns OTPs of all phones newest first, skipping non-OTP rows", async () => {
+    const j = await (await api(`/api/otps/recent?since=${since0}`, { headers: withKey() })).json() as any;
+    assert.equal(j.success, true);
+    assert.equal(j.count, 2);
+    assert.deepEqual(j.otps.map((o: any) => [o.phone, o.otp]), [["9333333332", "620673"], ["9333333331", "059171"]]);
+  });
+  it("limit caps results; future since returns nothing", async () => {
+    const one = await (await api(`/api/otps/recent?since=${since0}&limit=1`, { headers: withKey() })).json() as any;
+    assert.equal(one.count, 1);
+    const future = new Date(Date.now() + 3600_000).toISOString();
+    const none = await (await api(`/api/otps/recent?since=${future}`, { headers: withKey() })).json() as any;
+    assert.equal(none.count, 0);
   });
 });
 
